@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Quiet Blade: A Developer's Path | __NAME__</title>
+    <meta name="description" content="Portfolio of __NAME__, __ROLES__. __EDU__. Told as a path through the mountain province of Kagehara, with a plain Recruiter Mode." />
+    <meta name="theme-color" content="#0B1020" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-latin-400-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-latin-700-normal.woff2" />
+    <meta property="og:title" content="The Quiet Blade: A Developer's Path | __NAME__" />
+    <meta property="og:description" content="__ROLES__. __EDU__." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="__SITE__/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Preload only the hero layers this visitor will see. Mirrors timeOfDay() in src/lib/time.ts and the image sizes in Stage.tsx.
+      if (!location.pathname.startsWith('/recruiter')) {
+        var h = new Date().getHours(), t = h < 5 ? 'snow' : h < 11 ? 'dawn' : h < 19 ? 'dusk' : 'night'
+        try { var s = JSON.parse(localStorage.getItem('qb.settings') || '{}').time; if (s && s !== 'auto') t = s } catch (e) {}
+        var w = matchMedia('(max-width: 767px), (pointer: coarse)').matches ? 800 : 1600
+        ;['sky', 'far', 'castle', 'mid', 'fore'].forEach(function (n) {
+          var l = document.createElement('link')
+          l.rel = 'preload'; l.as = 'image'; l.href = '/art/hero-' + t + '-' + n + '-' + w + '.webp'
+          if (n === 'sky') l.fetchPriority = 'high'
+          document.head.appendChild(l)
+        })
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>This portfolio needs JavaScript. __NAME__, __ROLES__. __EDU__.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
