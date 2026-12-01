@@ -3,7 +3,7 @@ import { Section } from '../components/Section'
 import { Out } from '../components/ui'
 import { places } from '../data/places'
 import { portfolio as p } from '../data/portfolio'
-import { burst, gsap, ScrollTrigger } from '../fx/core'
+import { burst, gsap, ScrollTrigger, sway, u } from '../fx/core'
 import { sfx } from '../lib/audio'
 import { useStill } from '../lib/state'
 
@@ -23,18 +23,22 @@ export default function Temple() {
     if (still) return
     const ctx = gsap.context(() => {
       gsap.utils.toArray<HTMLElement>('[data-lantern]').forEach((l, i) => ScrollTrigger.create({ trigger: root.current, start: `top ${78 - i * 9}%`, onEnter: () => { if (l.dataset.on) return; l.dataset.on = '1'; gsap.to(l.querySelector('[data-flame]'), { opacity: 1, duration: 0.9, ease: 'settle' }); if (i < 3) gsap.to(`[data-lit="${i}"]`, { opacity: 1, duration: 1.4 }); sfx('bell') } }))
-      gsap.to('[data-sway]', { x: 14, duration: 4, ease: 'sine.inOut', repeat: -1, yoyo: true, stagger: 0.5 })
-      gsap.to('[data-lantern]', { rotation: 3, duration: 3.4, ease: 'sine.inOut', repeat: -1, yoyo: true, stagger: 0.3, transformOrigin: '50% 0' })
     }, root.current!)
-    return () => ctx.revert()
+    // Lanterns, their flames and the light they cast all answer to the one wind.
+    const hang = sway(root.current!, '[data-lantern]', (el, a, i) => {
+      el.querySelector<SVGElement>('[data-flame]')!.style.transform = `translateX(${(a * 0.35).toFixed(2)}px) scale(${(1 + u.gust * 0.05 * Math.sin(performance.now() / 70 + i)).toFixed(3)})`
+      const lit = root.current?.querySelector<HTMLElement>(`[data-lit="${i}"]`)
+      if (lit) lit.style.transform = `translateX(${(a * 3).toFixed(1)}px)`
+    })
+    return () => { hang.stop(); ctx.revert() }
   }, [still])
   return (
     <Section place={places[4]}>
       <div ref={root} data-cursor="lantern">
         <ul aria-hidden className="mb-8 flex justify-around border-t-8 border-[#1c120c]">
           {[0, 1, 2, 3, 4].map((i) => (
-            <li key={i} data-lantern className={i > 2 ? 'max-sm:hidden' : ''}>
-              <svg viewBox="0 0 60 110" className="h-28 w-16 overflow-visible"><path d="M30 0V18" stroke="#1c120c" strokeWidth={3} /><rect x="18" y="16" width="24" height="8" fill="#1c120c" /><ellipse cx="30" cy="56" rx="24" ry="33" fill="#5a4636" /><g data-flame opacity={still ? 1 : 0}><ellipse cx="30" cy="56" rx="60" ry="64" fill="url(#lg)" /><ellipse cx="30" cy="56" rx="24" ry="33" fill="#ffcf83" /></g>{[36, 48, 60, 72].map((y) => <path key={y} d={`M8 ${y}Q30 ${y + 5} 52 ${y}`} stroke="#7a4a22" strokeWidth={1.5} fill="none" />)}<rect x="20" y="88" width="20" height="7" fill="#1c120c" /><defs><radialGradient id="lg"><stop stopColor="#ffb24d" stopOpacity=".7" /><stop offset="1" stopColor="#ffb24d" stopOpacity="0" /></radialGradient></defs></svg>
+            <li key={i} data-lantern className={`origin-top ${i > 2 ? 'max-sm:hidden' : ''}`}>
+              <svg viewBox="0 0 60 110" className="h-28 w-16 overflow-visible"><path d="M30 0V18" stroke="#1c120c" strokeWidth={3} /><rect x="18" y="16" width="24" height="8" fill="#1c120c" /><ellipse cx="30" cy="56" rx="24" ry="33" fill="#5a4636" /><g data-flame style={{ transformOrigin: '30px 56px' }} opacity={still ? 1 : 0}><ellipse cx="30" cy="56" rx="60" ry="64" fill="url(#lg)" /><ellipse cx="30" cy="56" rx="24" ry="33" fill="#ffcf83" /></g>{[36, 48, 60, 72].map((y) => <path key={y} d={`M8 ${y}Q30 ${y + 5} 52 ${y}`} stroke="#7a4a22" strokeWidth={1.5} fill="none" />)}<rect x="20" y="88" width="20" height="7" fill="#1c120c" /><defs><radialGradient id="lg"><stop stopColor="#ffb24d" stopOpacity=".7" /><stop offset="1" stopColor="#ffb24d" stopOpacity="0" /></radialGradient></defs></svg>
             </li>
           ))}
         </ul>

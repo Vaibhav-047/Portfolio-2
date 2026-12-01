@@ -16,6 +16,7 @@ const CRACKS = Array.from({ length: 9 }, (_, i) => {
   return pts
 })
 
+const POSES = ['hero-guard', 'hero-attack', 'hero-deflect', 'foe-idle', 'foe-windup', 'foe-strike', 'foe-recover', 'foe-stagger']
 export default function Duel({ onClose }: { onClose: () => void }) {
   const cv = useRef<HTMLCanvasElement>(null)
   const [mode, setMode] = useState<Mode>('normal')
@@ -85,17 +86,20 @@ export default function Duel({ onClose }: { onClose: () => void }) {
       if (open) { spark(8); setSay(`Hit. Balance broken ${Math.round(duel.balance * 100)}%.`) }
       if (duel.state === ('broken' as D['state'])) { sfx('bell'); shatter = 0.001; setSay('The moon breaks. Attack to finish.') }
     }
-    function fighter(x: number, g: number, dir: number, k: number, sword: number, lean: number, hat: boolean) {
-      c.save(); c.translate(x, g); c.scale(dir * k, k); c.rotate(lean); c.fillStyle = '#04060c'; c.strokeStyle = '#04060c'
-      c.beginPath(); c.moveTo(-34, 0); c.bezierCurveTo(-30, -60, -26, -96, -14, -116); c.lineTo(14, -116); c.bezierCurveTo(28, -92, 34, -40, 40, 0); c.lineTo(22, -8); c.lineTo(4, 2); c.lineTo(-16, -8); c.closePath(); c.fill()
-      c.beginPath(); c.ellipse(2, -130, 15, 18, 0, 0, 7); c.fill()
-      if (hat) { c.beginPath(); c.moveTo(-44, -134); c.quadraticCurveTo(0, -178, 48, -134); c.quadraticCurveTo(2, -142, -44, -134); c.fill() }
-      else { c.fillStyle = finish > 0 && finish < 0.28 ? '#04060c' : '#E2583E'; c.beginPath(); c.moveTo(-6, -118); const w = Math.sin(t * 0.005) * 8 * (0.4 + u.wind); c.bezierCurveTo(-40, -128 + w, -60, -104 - w, -96, -116 + w); c.bezierCurveTo(-64, -92, -40, -98, -6, -106); c.fill() }
-      // both hands on the grip
-      c.lineWidth = 11; c.lineCap = 'round'; const hx = 34, hy = -86 - Math.sin(sword) * 14
-      c.beginPath(); c.moveTo(6, -106); c.lineTo(hx, hy); c.moveTo(-2, -100); c.lineTo(hx - 6, hy + 8); c.stroke()
-      c.translate(hx, hy); c.rotate(-sword); c.lineWidth = 5; c.beginPath(); c.moveTo(-14, 0); c.lineTo(6, 0); c.stroke()
-      c.strokeStyle = finish > 0 && finish < 0.28 ? '#04060c' : '#e8f0fa'; c.lineWidth = 3; c.beginPath(); c.moveTo(6, 0); c.quadraticCurveTo(50, 5, 100, -5); c.stroke(); c.restore()
+    const img = (src: string) => { const i = new Image(); i.src = src; return i }
+    const bgImg = img(`/art/duel-${innerWidth < 768 ? 800 : 1600}.webp`), moonImg = img('/sprites/moon.webp')
+    const sprites = Object.fromEntries(POSES.map((p) => [p, img(`/sprites/${p}.webp`)]))
+    const shadows = new Map<string, HTMLCanvasElement>()
+    const black = (p: string) => {
+      const i = sprites[p]
+      if (!shadows.has(p)) { const o = document.createElement('canvas'); o.width = o.height = 480; const q = o.getContext('2d')!; q.drawImage(i, 0, 0, 480, 480); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#04060c'; q.fillRect(0, 0, 480, 480); shadows.set(p, o) }
+      return shadows.get(p)!
+    }
+    // Sprites are 3.6 m square with the ground 87.5% of the way down.
+    function fighter(pose: string, x: number, g: number, dir: number, k: number, mono: boolean) {
+      const i = sprites[pose], s = 500 * k
+      if (!i.complete || !i.naturalWidth) return
+      c.save(); c.translate(x, g); c.scale(dir, 1); c.drawImage(mono ? black(pose) : i, -s / 2, -s * 0.875 + Math.sin(t * 0.002 + dir) * 1.5, s, s); c.restore()
     }
     const tick = (_: number, ms: number) => {
       if (document.hidden) return
@@ -126,31 +130,32 @@ export default function Duel({ onClose }: { onClose: () => void }) {
       c.save()
       if (shake > 0.2) c.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2)
       const mono = finish > 0 && finish < 0.28, g = H * 0.84, R = Math.min(W * 0.42, H * 0.36), mxp = W / 2, myp = H * 0.42
-      const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, mono ? '#d3dae3' : '#070b18'); bg.addColorStop(0.7, mono ? '#e4e9ef' : '#22365a'); bg.addColorStop(1, mono ? '#e4e9ef' : '#4a6183'); c.fillStyle = bg; c.fillRect(-9, -9, W + 18, H + 18)
-      if (!mono) { const gl = c.createRadialGradient(mxp, myp, R * 0.6, mxp, myp, R * 2.2); gl.addColorStop(0, 'rgba(169,196,230,.5)'); gl.addColorStop(1, 'rgba(169,196,230,0)'); c.fillStyle = gl; c.fillRect(0, 0, W, H) }
-      if (shatter <= 0) { c.fillStyle = '#f1f4f8'; c.beginPath(); c.arc(mxp, myp, R, 0, 7); c.fill(); c.fillStyle = 'rgba(170,186,206,.4)'; for (const [a, b, r] of [[-0.3, -0.25, 0.24], [0.32, 0.3, 0.2], [0.15, -0.45, 0.15]]) { c.beginPath(); c.ellipse(mxp + a * R, myp + b * R, r * R, r * R * 0.7, 0, 0, 7); c.fill() } }
-      else for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28, q = shatter * shatter; c.save(); c.translate(mxp + Math.cos(a + 0.35) * q * R * 0.9, myp + Math.sin(a + 0.35) * q * R * 0.5 + q * H * 0.5); c.rotate((i - 4) * q * 0.3); c.globalAlpha = (1 - q) * 0.95; c.fillStyle = '#f1f4f8'; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R * 0.98, a, a + 0.66); c.closePath(); c.fill(); c.restore() }
+      c.fillStyle = mono ? '#dfe5ec' : '#070b18'; c.fillRect(-9, -9, W + 18, H + 18)
+      if (!mono && bgImg.complete && bgImg.naturalWidth) { const q = Math.max((W + 18) / 16, (H + 18) / 9), bw = q * 16, bh = q * 9; c.drawImage(bgImg, (W - bw) / 2, (H - bh) * 0.42, bw, bh) }
+      const moon = () => { if (moonImg.complete && moonImg.naturalWidth && !mono) c.drawImage(moonImg, mxp - R, myp - R, R * 2, R * 2); else { c.fillStyle = '#f1f4f8'; c.beginPath(); c.arc(mxp, myp, R, 0, 7); c.fill() } }
+      if (shatter <= 0) moon()
+      else for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28, q = shatter * shatter; c.save(); c.translate(Math.cos(a + 0.35) * q * R * 0.9, Math.sin(a + 0.35) * q * R * 0.5 + q * H * 0.5); c.translate(mxp, myp); c.rotate((i - 4) * q * 0.3); c.translate(-mxp, -myp); c.globalAlpha = (1 - q) * 0.95; c.beginPath(); c.moveTo(mxp, myp); c.arc(mxp, myp, R, a, a + 0.71); c.closePath(); c.clip(); moon(); c.restore() }
       if (duel.balance > 0 && shatter <= 0) {
         c.strokeStyle = '#0B1020'; c.lineWidth = 2.5; c.lineJoin = 'round'
         for (const pts of CRACKS) { const n = Math.ceil(pts.length * duel.balance); c.beginPath(); pts.slice(0, n).forEach(([x, y], i) => (i ? c.lineTo(mxp + x * R, myp + y * R) : c.moveTo(mxp + x * R, myp + y * R))); c.stroke() }
       }
-      c.fillStyle = mono ? '#04060c' : '#0a1020'; c.fillRect(-9, g, W + 18, H - g + 9)
-      const k = Math.min(1.35, Math.max(0.8, H / 620)), gap = Math.min(W * 0.2, 96 * k)
-      let fs = 0.9, fl = 0
-      if (foe.s === 'windup') { const q = Math.min(1, (t - foe.from) / Math.max(1, foe.impact - foe.from)); fs = 0.9 + Math.sin(Math.min(1, q * 1.25) * 1.57) * 1.5; fl = -0.12 * q; if (q > 0.9) { fs = 2.4 - (q - 0.9) * 22; fl = 0.14 } }
-      if (foe.s === 'recover') { fs = 0.1; fl = 0.1 }
-      if (foe.s === 'stagger') { fs = 2; fl = -0.2 }
-      const ps = t < swing ? 2.2 - (1 - (swing - t) / 180) * 2.6 : t < guard ? 1.5 : 0.6
-      if (finish > 0.1) { c.globalAlpha = 1 - (finish - 0.1) / 0.9; fl = 0.5 * finish; fs = -0.4 }
-      fighter(mxp + gap - fl * 60, g + 4, -1, k, fs, fl, true)
+      const gd = c.createLinearGradient(0, g - 40, 0, H); gd.addColorStop(0, mono ? 'rgba(4,6,12,0)' : 'rgba(6,10,20,0)'); gd.addColorStop(0.35, mono ? '#04060c' : 'rgba(5,8,16,.92)'); gd.addColorStop(1, '#03050a'); c.fillStyle = gd; c.fillRect(-9, g - 40, W + 18, H - g + 49)
+      const k = Math.min(1.35, Math.max(0.62, Math.min(H / 620, W / 620))), gap = Math.min(W * 0.2, 118 * k)
+      let pose = 'foe-idle', fl = 0
+      if (foe.s === 'windup') { const q = Math.min(1, (t - foe.from) / Math.max(1, foe.impact - foe.from)); pose = q > 0.93 ? 'foe-strike' : q > 0.16 ? 'foe-windup' : 'foe-idle'; fl = q > 0.93 ? 0.5 : -0.1 * q }
+      if (foe.s === 'recover') { pose = 'foe-recover'; fl = 0.25 }
+      if (foe.s === 'stagger') { pose = 'foe-stagger'; fl = -0.3 }
+      if (duel.state === 'broken') pose = 'foe-stagger'
+      if (finish > 0.1) { c.globalAlpha = Math.max(0, 1 - (finish - 0.1) / 0.9); pose = 'foe-recover' }
+      fighter(pose, mxp + gap - fl * 60 * k, g + 6, -1, k, mono)
       c.globalAlpha = 1
-      fighter(mxp - gap + (t < swing ? 26 : 0) + (finish > 0.02 ? gap * 2.1 : 0), g + 4, 1, k, ps, t < swing ? 0.14 : 0, false)
+      fighter(t < swing || finish > 0.02 ? 'hero-attack' : t < guard ? 'hero-deflect' : 'hero-guard', mxp - gap + (t < swing ? 34 * k : 0) + (finish > 0.02 ? gap * 2.1 : 0), g + 6, 1, k, mono)
       // moonlight runs down the blade as it rises: the tell
-      if (foe.s === 'windup') { const q = (t - foe.from) / (foe.impact - foe.from); if (q > 0.12 && q < 0.5) { c.fillStyle = `rgba(255,244,210,${1 - Math.abs(q - 0.3) * 5})`; const x = mxp + gap + 20 * k, y = g - 175 * k; c.beginPath(); c.moveTo(x - 24, y); c.lineTo(x, y - 3); c.lineTo(x + 24, y); c.lineTo(x, y + 3); c.fill() } }
+      if (foe.s === 'windup') { const q = (t - foe.from) / (foe.impact - foe.from); if (q > 0.12 && q < 0.5) { c.fillStyle = `rgba(255,244,210,${1 - Math.abs(q - 0.3) * 5})`; const x = mxp + gap + 20 * k, y = g - 250 * k; c.beginPath(); c.moveTo(x - 24, y); c.lineTo(x, y - 3); c.lineTo(x + 24, y); c.lineTo(x, y + 3); c.fill() } }
       c.lineCap = 'round'
       for (const r of reeds) {
         const near = r.z > 0.5, x = r.x * W, base = g + (near ? 20 + r.z * 40 : 4), h = r.h * H * (near ? 1.1 : 0.7), sway = (Math.sin(t * 0.0016 + r.p) * 0.12 + u.wind * 0.22) * h, lineY = H * 0.78 - (x / W - 0.5) * H * 0.14
-        c.strokeStyle = near ? '#03050a' : '#0d1628'; c.lineWidth = near ? 3 : 2
+        c.strokeStyle = near ? '#04070d' : '#16233c'; c.lineWidth = near ? 2.4 + r.z * 1.6 : 1.4
         if (finish > 0.14 && base - h < lineY) { const q = (finish - 0.14) / 0.86; c.beginPath(); c.moveTo(x, base); c.lineTo(x + sway * 0.4, lineY); c.stroke(); c.save(); c.translate(x + sway * 0.4 + q * 40, lineY + q * q * H * 0.4); c.rotate(q * 1.6); c.beginPath(); c.moveTo(0, 0); c.lineTo(sway * 0.6, base - h - lineY); c.stroke(); c.restore() }
         else { c.beginPath(); c.moveTo(x, base); c.quadraticCurveTo(x + sway * 0.2, base - h * 0.6, x + sway, base - h); c.stroke() }
       }
@@ -179,7 +184,7 @@ export default function Duel({ onClose }: { onClose: () => void }) {
         <button className="icon-btn" aria-label="Leave the duel" onClick={onClose}><X aria-hidden /></button>
       </div>
       <div className="relative min-h-0 flex-1">
-        <canvas ref={cv} className="absolute inset-0 h-full w-full" role="img" aria-label="Two swordsmen in silhouette under a large moon" />
+        <canvas ref={cv} className="absolute inset-0 h-full w-full" role="img" aria-label="Two swordsmen facing each other in moonlit grass" />
         {over && (
           <div className="absolute inset-0 grid place-items-center bg-night/60 p-4">
             <div className="paper fade-in w-full max-w-md p-7 text-center">

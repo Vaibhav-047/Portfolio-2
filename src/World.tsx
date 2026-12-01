@@ -29,7 +29,7 @@ function Travel() {
       {to && (
         <div id="travel" className="fixed inset-0 z-72 cursor-pointer" onClick={skipTravel}>
           <span className="sr-only">Traveling to {to.name}</span>
-          <svg id="rope" aria-hidden viewBox={`0 0 ${innerWidth} ${innerHeight}`} className="absolute inset-0 h-full w-full"><path d={`M${innerWidth / 2} ${innerHeight + 20}Q${innerWidth * (0.5 + (to.x - 50) * 0.003)} ${innerHeight * 0.7} ${(innerWidth * to.x) / 100} ${(innerHeight * Math.min(to.y, 70)) / 100}`} fill="none" stroke="#D8B15A" strokeWidth={3} /></svg>
+          <svg id="rope" aria-hidden viewBox={`0 0 ${innerWidth} ${innerHeight}`} className="absolute inset-0 h-full w-full"><path fill="none" stroke="#c9a468" strokeWidth={4} strokeLinejoin="round" style={{ filter: 'drop-shadow(0 2px 2px #000)' }} /><circle r={7} fill="#D8B15A" /></svg>
           <div aria-hidden className="absolute inset-0 grid place-items-center"><span id="travel-title" className="display swash px-3 text-[clamp(2.2rem,8vw,6rem)]"><span className="bt masked" style={{ ['--p' as string]: 'inherit' }}>{to.name}</span></span></div>
         </div>
       )}
@@ -113,6 +113,7 @@ export default function World() {
         <Dojo /><Forge /><Archive /><Battlement /><Temple /><Tower />
       </main>
       <div id="cut" aria-hidden><i /></div>
+      <div id="letterbox" aria-hidden><i /><i /></div>
       <Travel />
       <div id="bursts" aria-hidden />
       <Suspense fallback={null}>

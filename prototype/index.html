@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The cut: prototype</title><meta name="robots" content="noindex" />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #d9d2c1; color: #10182b; font: 700 16px/1.4 'Zen Kaku Gothic New', system-ui, sans-serif; }
+      canvas, svg { position: fixed; inset: 0; width: 100%; height: 100%; }
+      canvas { touch-action: none; cursor: crosshair; }
+      svg { pointer-events: none; }
+      h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      #bar { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 18px; pointer-events: none; }
+      #say { margin: 0 auto 0 0; background: #f2ead9; padding: 8px 14px; max-width: 60ch; }
+      button { pointer-events: auto; min-height: 46px; padding: 0 18px; font: inherit; color: #f2ead9; background: #10182b; border: 0; cursor: pointer; }
+      button:hover { background: #2b3a5c; } button:focus-visible { outline: 3px solid #c8452d; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <h1>Vaibhav Tripathi. A bamboo grove under a large moon.</h1>
+    <canvas id="c" aria-hidden="true"></canvas>
+    <svg aria-hidden="true"><polyline id="trail" fill="none" stroke="#10182b" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    <div id="bar"><p id="say" role="status">Draw your blade across the bamboo.</p><button id="cut">Cut</button><button id="grow">Let it grow back</button><button id="sound" aria-pressed="false">Sound</button></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

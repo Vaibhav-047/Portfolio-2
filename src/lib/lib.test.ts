@@ -3,6 +3,7 @@ import { contributions, taskOf } from '../data/contributions'
 import snapshot from '../data/github-snapshot.json'
 import { portfolio, publish } from '../data/portfolio'
 import { answer, NO_RECORD, suggested } from './faq'
+import { makeRope, stepRope } from './rope'
 import { afterAttack, afterStrike, judge, MAX_HITS, newDuel } from './duel'
 import { issueOf, loadLedger, toPr, totals } from './github'
 
@@ -70,6 +71,19 @@ describe('published content', () => {
   it('links every skill to code, and explains every pull request', () => {
     for (const k of portfolio.skills.flatMap((g) => g.skills)) expect(k.projects.length + k.proof.length).toBeGreaterThan(0)
     for (const i of snapshot.items) expect(contributions[taskOf(i.title)], i.title).toBeDefined()
+  })
+})
+
+describe('rope', () => {
+  const run = (n: number, length: number, tip: { x: number; y: number } | null, r = makeRope(22, 0, 0)) => { for (let i = 0; i < n; i++) stepRope(r, { x: 0, y: 0 }, tip, length, 2600, 1 / 120); return r }
+  it('sags when slack, straightens when taut, and falls when cut', () => {
+    const sag = (r: ReturnType<typeof makeRope>) => Math.max(...r.map((p) => p.y))
+    const slack = run(240, 520, { x: 400, y: 0 }), depth = sag(slack)
+    expect(depth).toBeGreaterThan(60)
+    const taut = run(240, 396, { x: 400, y: 0 }, slack)
+    expect(sag(taut)).toBeLessThan(30)
+    expect(taut.at(-1)).toMatchObject({ x: 400, y: 0 })
+    expect(run(120, 396, null, taut).at(-1)!.y).toBeGreaterThan(100)
   })
 })
 

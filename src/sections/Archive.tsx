@@ -39,7 +39,7 @@ export default function Archive() {
   const [all, setAll] = useState(false)
   const [pr, setPr] = useState<Pr | null>(null)
   const issue = pr && issueOf(pr)
-  const still = useStill(), rack = useRef<HTMLUListElement>(null)
+  const still = useStill(), rack = useRef<HTMLUListElement>(null), push = useRef(new Map<Element, number>())
   useEffect(() => void loadLedger().then(setLedger), [])
   // spring pendulums pushed by scroll velocity and wind
   useEffect(() => {
@@ -53,6 +53,8 @@ export default function Archive() {
       const dt = Math.min(0.04, ms / 1000)
       ;[...(rack.current?.children ?? [])].forEach((el, i) => {
         const st = s.get(el) ?? { a: 0, v: 0 }
+        st.v += push.current.get(el) ?? 0
+        push.current.delete(el)
         st.v += (-38 * st.a - 2.4 * st.v + u.vel * (50 + (i % 3) * 16) + (u.wind - 0.3) * 6) * dt
         st.a = Math.max(-9, Math.min(9, st.a + st.v * dt))
         s.set(el, st)
@@ -78,7 +80,7 @@ export default function Archive() {
         <div aria-hidden className="h-3 bg-[#1c120c]" />
         <ul ref={rack} className="grid grid-cols-1 gap-x-6 gap-y-8 pt-0 min-[480px]:grid-cols-2 lg:grid-cols-3">
           {shown.map((r) => (
-            <li key={r.number} className="origin-top">
+            <li key={r.number} className="origin-top" onPointerEnter={(e) => { if (!still && e.pointerType === 'mouse') push.current.set(e.currentTarget, e.movementX < 0 ? 34 : -34) }}>
               <div aria-hidden className="mx-auto h-5 w-1 bg-[#1c120c]" />
               <div className="flex min-h-52 flex-col gap-3 border-y-[18px] border-[#2b4d52] bg-paper p-4 text-night [overflow-wrap:anywhere]">
                 <p className="data">{taskOf(r.title) && `Task ${taskOf(r.title)}, `}no. {r.number}, {day(r.created)}</p>

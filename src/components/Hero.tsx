@@ -1,7 +1,7 @@
 import { Swords, Map as MapIcon, ScrollText, SkipForward, Clock3 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { portfolio as p } from '../data/portfolio'
-import { cut, engine, gsap, scrollToId, u } from '../fx/core'
+import { cut, engine, gsap, ripple, scrollToId, u } from '../fx/core'
 import { sfx } from '../lib/audio'
 import { isStill, setSetting, setUi, useClock, useSettings, useStill, useTime, useUi } from '../lib/state'
 import { Letters } from './Brush'
@@ -60,12 +60,14 @@ export default function Hero({ ready }: { ready: boolean }) {
         t.set('[data-drop]', { opacity: 0 }, 0)
         document.querySelectorAll('[data-depth]').forEach((el, i) => t.fromTo(el, { scale: 1 + i * 0.05 }, { scale: 1, duration: 2, ease: 'power3.out', clearProps: 'transform' }, 1))
       }
+      const bars = document.getElementById('letterbox')
+      t.fromTo(bars, { '--lb': 0 }, { '--lb': 1, duration: 0.5, ease: 'power2.out' }, 0.5).to(bars, { '--lb': 0, duration: 0.6, ease: 'power2.inOut' }, 3.5)
       t.add(() => void cut(), 3.18)
         .to(first, { '--p': 1, duration: 0.34, stagger: 0.06, ease: 'power2.inOut' }, 3.6)
         .to(lastN, { '--p': 1, duration: 0.34, stagger: 0.06, ease: 'power2.inOut' }, 3.9)
         .fromTo(lastN, { backgroundPositionX: '100%' }, { backgroundPositionX: '0%', duration: 1.3, ease: 'sine.inOut', clearProps: 'backgroundPosition,backgroundPositionX' }, 4.3)
         .fromTo('[data-seal]', { opacity: 0, scale: 2.4 }, { opacity: 1, scale: 1, duration: 0.11, ease: 'strike' }, 4.5)
-        .add(() => sfx('stamp'), 4.55)
+        .add(() => { sfx('stamp'); const r = els.querySelector('[data-seal]')!.getBoundingClientRect(); ripple(r.left + r.width / 2, r.top + r.height / 2) }, 4.55)
         .fromTo('[data-eyebrow]', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 4.5)
         .fromTo('[data-rise]', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.14, ease: 'settle', clearProps: 'transform' }, 4.6)
         .fromTo('[data-cue]', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 5.5)

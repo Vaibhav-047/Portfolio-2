@@ -68,14 +68,17 @@ function Finale() {
   useEffect(() => {
     if (still) return
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ paused: true })
-      tl.fromTo('[data-leaper]', { x: 0, y: 0, rotation: 0 }, { keyframes: { x: ['0%', '120%', '520%', '980%'], y: ['0%', '24%', '-190%', '-20%'], rotation: [0, 4, -10, 16], easeEach: 'sine.inOut' }, duration: 1.5 })
+      const tl = gsap.timeline({ paused: true }), bars = document.getElementById('letterbox')
+      tl.fromTo(bars, { '--lb': 0 }, { '--lb': 1, duration: 0.4 }, 0).to(bars, { '--lb': 0, duration: 0.4 }, 1.8).fromTo('[data-leaper]', { x: 0, y: 0, rotation: 0 }, { keyframes: { x: ['0%', '50%', '215%', '400%'], y: ['0%', '12%', '-95%', '-5%'], rotation: [0, 4, -12, 14], easeEach: 'sine.inOut' }, duration: 1.5 }, 0)
         .add(() => void cut(), 1.1)
         .to('[data-leaper]', { opacity: 0, duration: 0.2 }, 1.35)
         .fromTo('[data-shut="t"]', { yPercent: -100 }, { yPercent: 0, duration: 1.3, ease: 'settle' }, 1.7)
         .fromTo('[data-shut="b"]', { yPercent: 100 }, { yPercent: 0, duration: 1.3, ease: 'settle' }, 1.7)
         .fromTo('[data-close]', { opacity: 0 }, { opacity: 1, duration: 0.9 }, 2.1)
-      gsap.set('[data-close]', { opacity: 0 }); gsap.set('[data-shut="t"]', { yPercent: -100 }); gsap.set('[data-shut="b"]', { yPercent: 100 })
+        .fromTo('[data-mend]', { clipPath: 'inset(0% 50% 0% 50%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'power2.inOut' }, 2.4)
+        .fromTo('[data-endseal]', { opacity: 0, scale: 2.4 }, { opacity: 1, scale: 1, duration: 0.11, ease: 'strike' }, 3.5)
+        .add(() => { sfx('stamp'); burst(innerWidth / 2, innerHeight * 0.72, 'leaf', 16) }, 3.55)
+      gsap.set('[data-close],[data-endseal]', { opacity: 0 }); gsap.set('[data-mend]', { clipPath: 'inset(0% 50% 0% 50%)' }); gsap.set('[data-shut="t"]', { yPercent: -100 }); gsap.set('[data-shut="b"]', { yPercent: 100 })
       const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { tl.play(); io.disconnect() } }, { threshold: 0.75 })
       io.observe(root.current!)
       return () => io.disconnect()
@@ -84,10 +87,12 @@ function Finale() {
   }, [still])
   return (
     <section ref={root} id="finale" data-section="finale" aria-label="The end of the path" className="relative h-svh overflow-hidden">
-      <svg data-leaper aria-hidden viewBox="0 0 120 160" className="absolute bottom-[18%] left-[14%] h-36 w-28 overflow-visible"><path d="M22 150C14 108 18 70 36 46 30 22 40 8 54 8 70 8 78 24 70 46 92 70 98 108 92 150L78 138 66 152 54 138 40 152Z" fill="#05080f" /><path d="M36 46Q54 56 72 46L76 59Q54 69 32 59Z" fill="#E2583E" /><path d="M38 52C12 40 -4 60 -44 46 -22 70 10 70 36 62Z" fill="#E2583E" /></svg>
+      <img data-leaper alt="" src="/sprites/hero-leap.webp" width={480} height={480} loading="lazy" draggable={false} className="absolute bottom-[10%] left-[8%] h-64 w-64" />
       <div data-shut="t" aria-hidden className="absolute inset-x-0 top-0 h-1/2 bg-[#eadfc7] bg-[url(/art/grain.webp)]"><div className="absolute inset-x-0 bottom-0 h-1.5 bg-[#1c120c]" /></div>
       <div data-shut="b" aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-[#eadfc7] bg-[url(/art/grain.webp)]"><div className="absolute inset-x-0 top-0 h-1.5 bg-[#1c120c]" /></div>
-      <p data-close className="absolute inset-0 grid place-items-center px-5 text-center"><span className="display swash max-w-4xl text-[clamp(1.6rem,5vw,3.8rem)]">THE PATH CONTINUES. WALK IT WITH ME.</span></p>
+      <svg data-mend aria-hidden viewBox="0 0 1600 200" preserveAspectRatio="none" className="absolute inset-x-0 top-1/2 h-40 w-full -translate-y-1/2">{['M0 100 160 92 260 112 420 88 560 108 760 96 900 110 1080 90 1240 108 1400 94 1600 100', 'M70 96 104 46 150 22M150 94 182 150 206 180M1440 96 1476 44 1530 18M1520 98 1548 150 1584 176'].map((d, i) => <path key={d} d={d} fill="none" stroke="#b8903a" strokeWidth={i ? 2 : 4} vectorEffect="non-scaling-stroke" />)}</svg>
+      <span data-endseal aria-hidden lang="ja" className="seal absolute left-1/2 top-[70%] -ml-8 h-16 w-16 text-4xl">影</span>
+      <p data-close className="absolute inset-0 grid place-items-center px-5 text-center"><span className="display max-w-4xl bg-[#eadfc7] px-6 py-2 text-[clamp(1.6rem,5vw,3.8rem)] text-night">THE PATH CONTINUES. WALK IT WITH ME.</span></p>
     </section>
   )
 }
