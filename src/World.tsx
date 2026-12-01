@@ -6,7 +6,7 @@ import ProvinceMap from './components/ProvinceMap'
 import Stage from './components/Stage'
 import { places } from './data/places'
 import { portfolio } from './data/portfolio'
-import { burst, gsap, lenis, scrollToEl, ScrollTrigger, shockwave, skipTravel, startLoop, u } from './fx/core'
+import { burst, gsap, lenis, scrollToEl, ScrollTrigger, shockwave, skipTravel, slash, startLoop, u } from './fx/core'
 import { syncAudio } from './lib/audio'
 import { markVisited, setUi, ui, useSettings, useStill, useTime, useUi } from './lib/state'
 import Archive from './sections/Archive'
@@ -85,6 +85,12 @@ export default function World() {
       gsap.to(b, { x: (e.clientX - r.left - r.width / 2) * 0.16, y: (e.clientY - r.top - r.height / 2) * 0.22, duration: 0.3, overwrite: 'auto' })
     }
     const out = (e: PointerEvent) => { const b = (e.target as Element).closest?.<HTMLElement>('.btn'); if (b && !b.contains(e.relatedTarget as Node)) gsap.to(b, { x: 0, y: 0, duration: 0.5, ease: 'settle', overwrite: 'auto' }) }
+    // drag across the scenery to cut it; text, panels and controls are left alone
+    let from: PointerEvent | null = null
+    const draw = (e: PointerEvent) => { from = !still && e.pointerType === 'mouse' && e.button === 0 && !ui.get().dialog && !ui.get().grove && !(e.target as Element).closest?.('a,button,input,select,textarea,dialog,header.fixed,.paper,.lacquer,h1,h2,h3,p,li,dl,label,[role=region]') ? e : null; if (from) e.preventDefault() }
+    const strike = (e: PointerEvent) => { if (from && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > 90) slash(from.clientX, from.clientY, e.clientX, e.clientY); from = null }
+    const noSelect = (e: Event) => { if (from) e.preventDefault() }
+    addEventListener('pointerdown', draw); addEventListener('pointerup', strike); document.addEventListener('selectstart', noSelect)
     // type "deflect" for a blade clash
     let typed = ''
     const key = (e: KeyboardEvent) => {
@@ -100,7 +106,7 @@ export default function World() {
     const tapInk = (e: PointerEvent) => { wake(); if ((e.target as Element).closest?.('.seal')) burst(e.clientX, e.clientY, 'ink', 8) }
     wake()
     addEventListener('pointermove', move, { passive: true }); addEventListener('pointermove', wake, { passive: true }); addEventListener('pointerout', out, { passive: true }); addEventListener('pointerdown', tapInk); addEventListener('keydown', key); addEventListener('wheel', wake, { passive: true })
-    return () => { clearTimeout(idle); removeEventListener('pointermove', move); removeEventListener('pointermove', wake); removeEventListener('pointerout', out); removeEventListener('pointerdown', tapInk); removeEventListener('keydown', key); removeEventListener('wheel', wake) }
+    return () => { clearTimeout(idle); removeEventListener('pointerdown', draw); removeEventListener('pointerup', strike); document.removeEventListener('selectstart', noSelect); removeEventListener('pointermove', move); removeEventListener('pointermove', wake); removeEventListener('pointerout', out); removeEventListener('pointerdown', tapInk); removeEventListener('keydown', key); removeEventListener('wheel', wake) }
   }, [still])
   const close = () => setUi({ dialog: null })
   return (

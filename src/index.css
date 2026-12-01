@@ -53,7 +53,7 @@
 .hero-scrim { background: linear-gradient(to top, rgb(11 16 32 / .94), rgb(11 16 32 / .84) 46%, rgb(11 16 32 / .74) 74%, transparent 94%); }
 @media (min-width: 1024px) { .hero-scrim { background: linear-gradient(to right, rgb(11 16 32 / .82), rgb(11 16 32 / .5) 30%, transparent 56%); } }
 #cut { position: fixed; inset: 0; z-index: 76; visibility: hidden; pointer-events: none; overflow: hidden; }
-#cut i { position: absolute; left: -20vmax; top: 50%; width: calc(100vw + 40vmax); height: 5px; margin-top: -2px; rotate: -24.06deg; transform-origin: 0 50%; background: linear-gradient(90deg, transparent, #fff 12%, #fff8e0 60%, var(--color-gold) 96%, transparent); clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%); box-shadow: 0 0 24px #fff; }
+#cut i { position: absolute; left: -20vmax; top: 50%; width: calc(100vw + 40vmax); height: 5px; margin-top: -2px; transform: rotate(-24.06deg); transform-origin: 0 50%; background: linear-gradient(90deg, transparent, #fff 12%, #fff8e0 60%, var(--color-gold) 96%, transparent); clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%); box-shadow: 0 0 24px #fff; }
 #letterbox { position: fixed; inset: 0; z-index: 73; pointer-events: none; }
 #letterbox i { position: absolute; inset: 0 0 auto; height: min(8svh, 72px); background: #03050a; transform: scaleY(var(--lb, 0)); transform-origin: 50% 0; }
 #letterbox i + i { inset: auto 0 0; transform-origin: 50% 100%; }

@@ -3,6 +3,7 @@ import { contributions, taskOf } from '../data/contributions'
 import snapshot from '../data/github-snapshot.json'
 import { portfolio, publish } from '../data/portfolio'
 import { answer, NO_RECORD, suggested } from './faq'
+import { command } from './command'
 import { makeRope, stepRope } from './rope'
 import { afterAttack, afterStrike, judge, MAX_HITS, newDuel } from './duel'
 import { issueOf, loadLedger, toPr, totals } from './github'
@@ -57,6 +58,16 @@ describe('GitHub ledger', () => {
     const l = await loadLedger(fail as typeof fetch, { user: '[TODO: u]', repo: '[TODO: r]' }, sample)
     expect(l.sample).toBe(true)
     expect(fail).not.toHaveBeenCalled()
+  })
+})
+
+describe('world commands', () => {
+  it('matches, refuses danger first, and admits the unknown', () => {
+    expect(command('Make it SNOW please').act).toBe('snow')
+    expect(command('call the birds').act).toBe('birds')
+    expect(command('bring the night').act).toBe('night')
+    expect(command('delete the moon')).toMatchObject({ act: null, say: expect.stringContaining('Blocked') })
+    expect(command('order a pizza').act).toBeNull()
   })
 })
 

@@ -12,6 +12,6 @@ export const places: Place[] = [
 export const ROPES = [[0, 1], [1, 2], [1, 3], [2, 3], [3, 4], [4, 5], [3, 5]]
 // Painting behind each section, and the transition (shader mode) that brings it in.
 export const SCENES = [
-  { id: 'dojo', art: 'dojo', mode: 0 }, { id: 'forge', art: 'forge', mode: 1 }, { id: 'archive', art: 'archive', mode: 2 }, { id: 'battlement', art: 'battlement', mode: 3 },
-  { id: 'temple', art: 'temple', mode: 4 }, { id: 'tower', art: 'tower', mode: 5 }, { id: 'finale', art: 'final', mode: 1 },
+  { id: 'dojo', art: 'dojo', mode: 7 }, { id: 'forge', art: 'forge', mode: 7 }, { id: 'archive', art: 'archive', mode: 7 }, { id: 'battlement', art: 'battlement', mode: 7 },
+  { id: 'temple', art: 'temple', mode: 7 }, { id: 'tower', art: 'tower', mode: 7 }, { id: 'finale', art: 'final', mode: 7 },
 ]

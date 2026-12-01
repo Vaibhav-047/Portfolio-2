@@ -1,39 +1,44 @@
-import '@fontsource/shippori-mincho-b1/latin-800.css'
-import '@fontsource/zen-kaku-gothic-new/latin-700.css'
 import { Camera, Cylinder, Geometry, Mesh, Plane, Program, Quat, RenderTarget, Renderer, Texture, Transform, Triangle, Vec3 } from 'ogl'
-import { portfolio } from '../src/data/portfolio'
-import { sfx, syncAudio } from '../src/lib/audio'
+import { portfolio } from '../data/portfolio'
+import { sfx } from '../lib/audio'
 import { add, along, axisCut, cross, dot, norm, strokePlane, type V3 } from './cut'
 import * as S from './shaders'
 
-const $ = <T extends Element>(q: string) => document.querySelector(q) as T
-const canvas = $<HTMLCanvasElement>('#c'), say = $<HTMLElement>('#say'), trail = $<SVGPolylineElement>('#trail')
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)').matches
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 const V = (value: any) => ({ value })
 
+export type GroveEvents = { say: (text: string) => void; trail: (points: string) => void; opened: () => void }
+/** The moonlit grove. Throws when the browser cannot draw it, so the caller can go straight to the page. */
+export function createGrove(canvas: HTMLCanvasElement, on: GroveEvents) {
 const renderer = new Renderer({ canvas, webgl: 2, depth: true, antialias: false, dpr: 1, powerPreference: 'high-performance' })
 const gl = renderer.gl as WebGL2RenderingContext & typeof renderer.gl
 const deep = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))
-if (!deep) { say.textContent = 'This prototype needs floating-point WebGL, which this browser does not offer.'; throw new Error('no float targets') }
+if (!deep) throw new Error('no float targets')
 gl.getExtension('OES_texture_float_linear')
 const camera = new Camera(gl, { fov: 42, near: 0.3, far: 70 }), scene = new Transform()
 const target = new RenderTarget(gl, { width: 2, height: 2, type: gl.HALF_FLOAT, internalFormat: gl.RGBA16F, minFilter: gl.NEAREST })
 
 // ---------- programs ----------
-const time = V(0)
-const piecesU = () => ({ uTime: time, uLo: V([0, 1, 0, 0]), uHi: V([0, 1, 0, 1]), uR: V(0.1), uPhase: V(0), uSway: V(1), uGlow: V(0), uFade: V(1) })
+const time = V(0), moonDir = V([0, 0.3, -1])
+const plateTex = new Texture(gl, { generateMipmaps: false })
+const plateImg = new Image()
+plateImg.onload = () => { plateTex.image = plateImg; inkU.uPlate.value = 1 }
+plateImg.src = `/art/final-${touch ? 800 : 1600}.webp`
+const piecesU = () => ({ uTime: time, uMoonDir: moonDir, uLo: V([0, 1, 0, 0]), uHi: V([0, 1, 0, 1]), uR: V(0.1), uPhase: V(0), uSway: V(1), uGlow: V(0), uFade: V(1) })
 const culmP = new Program(gl, { vertex: S.culmVert, fragment: S.culmFrag, uniforms: piecesU(), cullFace: false as never })
 const leafP = new Program(gl, { vertex: S.leafVert, fragment: S.leafFrag, uniforms: piecesU(), cullFace: false as never })
-const inkU = { tS: V(target.texture), uRes: V([1, 1]), uMoon: V([0, 0]), uMoonR: V(1), uA: V([0, 0]), uB: V([1, 0]), uTime: time, uHor: V(0), uAge: V(1), uSplit: V(0), uStark: V(0), uDpr: V(1) }
-const ink = new Mesh(gl, { geometry: new Triangle(gl), program: new Program(gl, { vertex: S.quadVert, fragment: S.inkFrag, uniforms: inkU, depthTest: false }) })
+const inkU = { tS: V(target.texture), tPlate: V(plateTex), uPlate: V(0), uShafts: V(touch ? 0 : 0.6), uExpo: V(0.3), uRes: V([1, 1]), uMoon: V([0, 0]), uA: V([0, 0]), uB: V([1, 0]), uTime: time, uAge: V(1), uSplit: V(0), uStark: V(0), uDpr: V(1) }
+const ink = new Mesh(gl, { geometry: new Triangle(gl), program: new Program(gl, { vertex: S.quadVert, fragment: S.filmFrag, uniforms: inkU, depthTest: false }) })
 
 // ---------- fixed things ----------
-const MOON: V3 = [0.6, 6.2, -34], MOON_R = 6.4
-new Mesh(gl, { geometry: new Geometry(gl, { position: { size: 3, data: new Float32Array([-40, 0, 8, 40, 0, 8, -40, 0, -50, 40, 0, -50]) }, index: { data: new Uint16Array([0, 1, 2, 2, 1, 3]) } }), program: new Program(gl, { vertex: S.groundVert, fragment: S.groundFrag, cullFace: false as never }) }).setParent(scene)
+// where the moon sits in the rendered plate
+const MOON_AT = [0.5, 0.335]
+new Mesh(gl, { geometry: new Geometry(gl, { position: { size: 3, data: new Float32Array([-40, 0, 8, 40, 0, 8, -40, 0, -50, 40, 0, -50]) }, index: { data: new Uint16Array([0, 1, 2, 2, 1, 3]) } }), program: new Program(gl, { vertex: S.groundVert, fragment: S.groundFrag, uniforms: { uMoonDir: moonDir }, cullFace: false as never }) }).setParent(scene)
+const lit = V(0.9)
 const sign = document.createElement('canvas'), signTex = new Texture(gl, { image: sign, generateMipmaps: false })
-const nameMesh = new Mesh(gl, { geometry: new Plane(gl), program: new Program(gl, { vertex: S.nameVert, fragment: S.nameFrag, uniforms: { tMap: V(signTex) }, cullFace: false as never }) })
-nameMesh.position.set(0, 3.5, -11)
+const nameMesh = new Mesh(gl, { geometry: new Plane(gl), program: new Program(gl, { vertex: S.nameVert, fragment: S.nameFrag, uniforms: { tMap: V(signTex), uLit: lit }, cullFace: false as never }) })
+nameMesh.position.set(0, 3.2, -11)
 nameMesh.setParent(scene)
 function paintName(tall: boolean) {
   const lines = tall ? [portfolio.name.first, portfolio.name.last] : [portfolio.name.full], g = sign.getContext('2d')!
@@ -54,7 +59,8 @@ const LEN = 15
 const tube = new Cylinder(gl, { radiusTop: 0.4, radiusBottom: 1, height: LEN, radialSegments: 12, heightSegments: 96, openEnded: true } as never)
 { // stand it on the ground, and swell it at the joints
   const p = tube.attributes.position.data as Float32Array
-  for (let i = 0; i < p.length; i += 3) { p[i + 1] += LEN / 2; const k = 1 + 0.13 * Math.exp(-(((((p[i + 1] / 0.62) % 1) - 0.0) * 9) ** 2)); p[i] *= k; p[i + 2] *= k }
+  const nm = tube.attributes.normal.data as Float32Array
+  for (let i = 0; i < p.length; i += 3) { p[i + 1] += LEN / 2; const k = 1 + 0.13 * Math.exp(-(((((p[i + 1] / 0.62) % 1) - 0.0) * 9) ** 2)); p[i] *= k; p[i + 2] *= k; nm[i + 1] = 0 }
 }
 function leaves() {
   const pos: number[] = [], anc: number[] = []
@@ -91,7 +97,7 @@ function make(p: Omit<Piece, 'meshes' | 'root'> & { pos: V3 }): Piece {
 function plant(x: number, z: number, cuttable: boolean, grown: number) {
   const q = new Quat()
   q.fromAxisAngle(new Vec3(rnd(-1, 1), 0, rnd(-1, 1)).normalize(), rnd(0, 0.055))
-  pieces.push(make({ pos: [x, 0, z], q, r: rnd(0.085, 0.15), phase: rnd(0, 6.28), kind: Math.floor(rnd(0, 5)), lo: { n: UP, d: 0 }, hi: { n: UP, d: LEN }, loY: 0, hiY: LEN, glow: 0, fade: 1, sway: 1, grown, cuttable, free: false, delay: 0, com: [0, 0, 0], v: [0, 0, 0], w: [0, 0, 0], rest: 0 }))
+  pieces.push(make({ pos: [x, 0, z], q, r: rnd(0.075, 0.14), phase: rnd(0, 6.28), kind: Math.floor(rnd(0, 5)), lo: { n: UP, d: 0 }, hi: { n: UP, d: LEN }, loY: 0, hiY: LEN, glow: 0, fade: 1, sway: 1, grown, cuttable, free: false, delay: 0, com: [0, 0, 0], v: [0, 0, 0], w: [0, 0, 0], rest: 0 }))
 }
 const NEAR = touch ? 44 : 62, FAR = touch ? 26 : 40
 const roots = Array.from({ length: NEAR }, (_, i) => { const z = rnd(-8.2, -1.2), wide = 3.2 + -z * 0.72; return [-wide + ((i + rnd(0.1, 0.9)) / NEAR) * 2 * wide, z] as const })
@@ -117,14 +123,14 @@ const ray = (x: number, y: number): V3 => { const v = new Vec3((x / innerWidth) 
 const screen = (p: V3): [number, number] => { const v = new Vec3(...p); camera.project(v); return [(v[0] * 0.5 + 0.5) * innerWidth, (0.5 - v[1] * 0.5) * innerHeight] }
 const turn = (q: Quat, p: V3): V3 => { const v = new Vec3(...p).applyQuaternion(q); return [v[0], v[1], v[2]] }
 const posOf = (p: Piece): V3 => [p.root.position.x, p.root.position.y, p.root.position.z]
-let age = 1, hold = 0, slow = 0, split = 0, stark = 0, shake = 0, starkAt = -9, opened = false
+let age = 1, hold = 0, slow = 0, split = 0, stark = 0, shake = 0, starkAt = -9, opened = false, tries = 0, alive = true
 let sim = 0, clock = 0
 function strike(a: [number, number], b: [number, number]) {
   const plane = strokePlane(eye(), ray(...a), ray(...b))
   if (!plane) return
   const flip = innerHeight, dpr = renderer.dpr
   inkU.uA.value = [a[0] * dpr, (flip - a[1]) * dpr]; inkU.uB.value = [b[0] * dpr, (flip - b[1]) * dpr]
-  age = 0
+  age = 0; tries++
   const made: Piece[] = [], gone = new Set<Piece>()
   const push = norm(add(ray(...b), ray(...a), -1))
   for (const p of pieces) {
@@ -156,37 +162,31 @@ function strike(a: [number, number], b: [number, number]) {
   // only what the visitor can see counts, so a narrow screen can still clear the grove
   const inView = ([x, z]: readonly [number, number]) => { const sx = screen([x, 2, z])[0]; return sx > 0 && sx < innerWidth }
   const standing = pieces.filter((p) => p.cuttable && !p.free && p.hiY > 2.6 && inView([p.root.position.x, p.root.position.z])).length, left = Math.round((standing / Math.max(1, roots.filter(inView).length)) * 100)
-  if (left <= 34 && !opened) { opened = true; setTimeout(() => { sfx('bell'); say.textContent = `${portfolio.name.full}. ${portfolio.pitch}` }, calm.matches ? 0 : 1600) }
-  else if (!opened) say.textContent = `${gone.size} cut. ${left}% of the grove still stands.`
+  if (left <= 45 && !opened) { opened = true; on.say(portfolio.name.full); window.setTimeout(() => { if (alive) { sfx('bell'); on.opened() } }, calm.matches ? 300 : 4400) }
+  else if (!opened) on.say(`${gone.size} cut. Once more.`)
 }
-function regrow() {
-  for (const p of pieces) if (p.cuttable) p.root.setParent(null)
-  pieces = pieces.filter((p) => !p.cuttable)
-  roots.forEach(([x, z]) => plant(x, z, true, calm.matches ? 1 : 0))
-  opened = false; say.textContent = 'Draw your blade across the bamboo.'; sfx('paper')
-}
-
 // ---------- input ----------
 let pts: [number, number][] = []
 const reach = () => Math.hypot(pts.at(-1)![0] - pts[0][0], pts.at(-1)![1] - pts[0][1])
-const loose = () => { if (pts.length > 1 && reach() > 60) strike(pts[0], pts.at(-1)!); pts = []; trail.setAttribute('points', '') }
-canvas.addEventListener('pointerdown', (e) => { if (!e.isPrimary) return; canvas.setPointerCapture(e.pointerId); pts = [[e.clientX, e.clientY]] })
+const loose = () => { idle = 0; if (pts.length > 1 && reach() > 60) strike(pts[0], pts.at(-1)!); pts = []; on.trail('') }
+canvas.addEventListener('pointerdown', (e) => { if (!e.isPrimary) return; canvas.setPointerCapture(e.pointerId); idle = 0; pts = [[e.clientX, e.clientY]] })
 canvas.addEventListener('pointermove', (e) => {
   if (!pts.length || !e.isPrimary) return
   pts.push([e.clientX, e.clientY])
-  trail.setAttribute('points', pts.map((p) => p.join()).join(' '))
+  on.trail(pts.map((p) => p.join()).join(' '))
   // a full swing lands without waiting for the release
   if (reach() > Math.hypot(innerWidth, innerHeight) * 0.6) loose()
 })
 canvas.addEventListener('pointerup', loose)
-canvas.addEventListener('pointercancel', () => { pts = []; trail.setAttribute('points', '') })
+canvas.addEventListener('pointercancel', () => { pts = []; on.trail('') })
 const auto = () => { const y = innerHeight * rnd(0.58, 0.76), k = innerHeight * rnd(-0.14, 0.14), d = Math.random() < 0.5 ? 1 : -1; strike([innerWidth * (0.5 - 0.46 * d), y - k], [innerWidth * (0.5 + 0.46 * d), y + k]) }
-$('#cut').addEventListener('click', auto)
-$('#grow').addEventListener('click', regrow)
-let on = false
-$('#sound').addEventListener('click', (e) => { on = !on; (e.currentTarget as Element).setAttribute('aria-pressed', String(on)); (e.currentTarget as Element).textContent = on ? 'Sound on' : 'Sound'; syncAudio({ on, time: 'night', section: 'opening', duel: false, music: 0.5, ambience: 0.5, effects: 0.7 }) })
+// Nobody is kept waiting: an idle visitor, or one who scrolls, gets the cut anyway.
+let idle = 0, next = 0
+const wheel = () => { if (clock > next) { next = clock + 1.1; idle = 0; auto() } }
+canvas.addEventListener('wheel', wheel, { passive: true })
 let mx = 0, my = 0, cx = 0, cy = 0
-addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5 }, { passive: true })
+const look = (e: PointerEvent) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5 }
+addEventListener('pointermove', look, { passive: true })
 
 // ---------- size and quality ----------
 let quality = touch ? 1.1 : 1.6
@@ -214,7 +214,7 @@ function step(dt: number) {
     if (!p.free) continue
     if ((p.delay -= dt) > 0) continue
     const half = (p.hiY - p.loY) / 2
-    p.v[1] -= 6.5 * dt; p.com = add(p.com, p.v, dt)
+    p.v[1] -= 8.6 * dt; p.com = add(p.com, p.v, dt)
     const spin = Math.hypot(...p.w)
     if (spin > 1e-4) { const k = new Quat(); k.fromAxisAngle(new Vec3(p.w[0] / spin, p.w[1] / spin, p.w[2] / spin), spin * dt); p.q.multiply(k, p.q).normalize() }
     const axis = turn(p.q, UP), low = p.com[1] - Math.abs(axis[1]) * half - p.r
@@ -227,7 +227,7 @@ function step(dt: number) {
       else p.w = [0, 0, 0]
       p.rest += dt
     }
-    if (p.rest > 3.2) p.fade = Math.max(0, p.fade - dt * 0.7)
+    if (p.rest > 2.2) p.fade = Math.max(0, p.fade - dt * 0.7)
     const pos = add(p.com, axis, -(p.hiY + p.loY) / 2)
     p.root.position.set(...pos); p.root.quaternion.copy(p.q); p.sway = Math.max(0, p.sway - dt * 0.5)
   }
@@ -242,14 +242,18 @@ function step(dt: number) {
   }
   bGeo.attributes.pos.needsUpdate = bGeo.attributes.look.needsUpdate = true
 }
+let raf = 0
 function frame(now: number) {
-  requestAnimationFrame(frame)
+  if (!alive) return
+  raf = requestAnimationFrame(frame)
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw)
   last = now
   if (document.hidden) return
   clock += dt
+  inkU.uExpo.value = Math.min(0.68, inkU.uExpo.value + dt * 0.6); lit.value += ((opened ? 1.5 : 0.9) - lit.value) * 0.04
+  if (!opened && !pts.length) { idle += dt; if (idle > (tries ? 2.6 : 8)) { idle = 0; auto() } }
   if (raw < 0.25) slowFrames.push(raw)
-  if (slowFrames.length >= 60) { const avg = slowFrames.reduce((x, y) => x + y) / 60; document.documentElement.dataset.frame = (avg * 1000).toFixed(1); slowFrames = []; if (avg > 0.021 && quality > 0.7) { quality *= 0.8; resize() } }
+  if (slowFrames.length >= 60) { const avg = slowFrames.reduce((x, y) => x + y) / 60; canvas.dataset.frame = (avg * 1000).toFixed(1); slowFrames = []; if (avg > 0.021 && quality > 0.7) { quality *= 0.8; resize() } }
   if (hold > 0) hold -= dt
   else { const k = slow > 0 ? 0.3 : 1; slow -= dt; sim += dt * k; step(dt * k) }
   age = Math.min(1, age + dt * 1.6); split = hold > 0 ? 1 : Math.max(0, split - dt * 4); stark = hold > 0.1 ? stark : Math.max(0, stark - dt * 5); shake *= 0.88
@@ -258,13 +262,17 @@ function frame(now: number) {
   camera.position.set(cx * 0.9 * j + rnd(-sh, sh), 1.9 - cy * 0.35 * j + rnd(-sh, sh), 5.6)
   camera.lookAt([cx * 0.3 * j, 3.35, -8]); camera.updateMatrixWorld()
   time.value = sim; inkU.uAge.value = age; inkU.uSplit.value = split * j; inkU.uStark.value = stark * j
-  const m = screen(MOON), edge = screen(add(MOON, [0, MOON_R, 0])), d = renderer.dpr
-  inkU.uHor.value = 1 - screen([0, 0, -50])[1] / innerHeight
-  inkU.uMoon.value = [m[0] * d, (innerHeight - m[1]) * d]; inkU.uMoonR.value = Math.hypot(edge[0] - m[0], edge[1] - m[1]) * d
+  // the plate's moon decides where the light comes from
+  const ar = innerWidth / innerHeight, ia = 16 / 9, kx = ar > ia ? 1 : ar / ia, ky = ar > ia ? ia / ar : 1
+  const m: [number, number] = [(((MOON_AT[0] - 0.5) * 1.06) / kx + 0.5) * innerWidth, (((MOON_AT[1] - 0.5) * 1.06) / ky + 0.5) * innerHeight], d = renderer.dpr
+  moonDir.value = norm(ray(...m)); inkU.uMoon.value = [m[0] * d, (innerHeight - m[1]) * d]
   gl.clearColor(0, 0, 0, 60)
   renderer.render({ scene, camera, target })
   renderer.render({ scene: ink })
 }
-requestAnimationFrame(frame)
-// For checking in a browser.
-Object.assign(window, { proto: { strike, regrow, get pieces() { return pieces.length }, get free() { return pieces.filter((p) => p.free).length } } })
+raf = requestAnimationFrame(frame)
+return {
+  strike, auto,
+  destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener('pointermove', look); removeEventListener('resize', resize); gl.getExtension('WEBGL_lose_context')?.loseContext() },
+}
+}

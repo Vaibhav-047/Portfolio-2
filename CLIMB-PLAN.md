@@ -1,5 +1,7 @@
 # The Climb: One Shot, One Blade
 
+> Decided 1 December 2026: **realism**, using the Blender renders, on branch `realism-climb`. Section 4 (ink) no longer applies. Built so far: realistic grove opening, depth fly-through, slash anywhere, Supremo AI commands.
+
 One continuous camera move up one ink mountain, from a misty grove to sunrise at the summit. Scrolling climbs. Dragging cuts. Your projects shape the world.
 
 **Success test:** someone who has never seen it cuts something within 10 seconds, remembers one project by what it did, and can still reach any fact in two clicks.

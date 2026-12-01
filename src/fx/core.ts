@@ -8,7 +8,7 @@ import Lenis from 'lenis'
 import { SCENES, places } from '../data/places'
 import { sfx } from '../lib/audio'
 import { makeRope, stepRope } from '../lib/rope'
-import { isStill, setUi } from '../lib/state'
+import { isStill, setUi, ui } from '../lib/state'
 import type { Engine } from './engine'
 
 gsap.registerPlugin(ScrollTrigger, CustomEase, DrawSVGPlugin, MorphSVGPlugin, SplitText)
@@ -21,7 +21,7 @@ export { gsap, ScrollTrigger, SplitText }
 
 /** Values every effect shares. GSAP tweens them; the engine reads them as uniforms. */
 export const u = {
-  wind: 0.3, gust: 0, px: 0, py: 0, slash: 0, angle: 0.42, chroma: 0, shake: 0, shock: 0, shockAmp: 1, shockX: 0.5, shockY: 0.5,
+  wind: 0.3, gust: 0, px: 0, py: 0, slash: 0, angle: 0.42, cutX: 0.5, cutY: 0.5, chroma: 0, shake: 0, shock: 0, shockAmp: 1, shockX: 0.5, shockY: 0.5,
   paper: 1, ink: 2, reveal: 1, push: 0, whip: 0, dim: 1, cloud: 0, sit: 0, flash: 0, vel: 0, scarf: 1,
 }
 export let engine: Engine | null = null
@@ -95,9 +95,10 @@ export function cut(mid?: () => void) {
 function strike(mid?: () => void) {
   sfx('clash')
   const tl = gsap.timeline()
+  Object.assign(u, { angle: 0.42, cutX: 0.5, cutY: 0.5 })
   // Elements, not selectors: callers may be inside a scoped gsap.context.
   const box = document.getElementById('cut')!, line = box.firstElementChild
-  tl.set(box, { visibility: 'visible' })
+  tl.set(line, { clearProps: 'left,top,width' }).set(line, { rotation: -24.06 }).set(box, { visibility: 'visible' })
     .fromTo(line, { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: D.strike, ease: 'strike' }, 0)
     .add(() => {
       mid?.()
@@ -106,6 +107,30 @@ function strike(mid?: () => void) {
     }, D.strike)
     .to(u, { slash: 0, chroma: 0, shake: 0, duration: 0.45, ease: 'settle' }, D.strike + D.hold)
     .to(line, { opacity: 0, duration: 0.4 }, D.strike + D.hold)
+    .set(box, { visibility: 'hidden' })
+}
+
+/** The visitor's own stroke: the world splits along the line they drew, and each place answers it. */
+let slashing: gsap.core.Timeline | null = null
+export function slash(x0: number, y0: number, x1: number, y1: number) {
+  // One at a time, and never over a full-screen cut.
+  if (isStill() || slashing?.isActive() || u.slash > 0 || journey) return
+  const box = document.getElementById('cut')!, line = box.firstElementChild!, a = Math.atan2(y1 - y0, x1 - x0), len = Math.hypot(x1 - x0, y1 - y0), reach = Math.max(innerWidth, innerHeight)
+  Object.assign(u, { angle: -a, cutX: (x0 + x1) / 2 / innerWidth, cutY: 1 - (y0 + y1) / 2 / innerHeight })
+  sfx('draw')
+  const sec = ui.get().section, kind: BurstKind = sec === 'temple' ? 'snow' : sec === 'dojo' || sec === 'opening' || sec === 'battlement' ? 'leaf' : 'spark'
+  slashing = gsap.timeline({ onComplete: () => void gsap.set(line, { clearProps: 'left,top,width' }) })
+  slashing.set(line, { left: x0 - Math.cos(a) * reach * 0.25, top: y0 - Math.sin(a) * reach * 0.25, width: len + reach * 0.5, rotation: (a * 180) / Math.PI }).set(box, { visibility: 'visible' })
+    .fromTo(line, { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.09, ease: 'strike' }, 0)
+    .add(() => {
+      sfx('clash')
+      Object.assign(u, { chroma: 0.9, slash: 1.5, shake: 2.5 })
+      for (let i = 0; i < 6; i++) burst(x0 + ((x1 - x0) * i) / 5, y0 + ((y1 - y0) * i) / 5, i % 2 ? kind : 'spark', 4)
+      engine?.emit(kind === 'leaf' ? 0 : kind === 'snow' ? 11 : 9, (x0 + x1) / 2, (y0 + y1) / 2, 26, 340, 1.3, 260, 9)
+      if (sec === 'tower') gsap.timeline().to(u, { flash: 0.14, duration: 0.12 }).to(u, { flash: 0, duration: 1.1 })
+    }, 0.1)
+    .to(u, { slash: 0, chroma: 0, shake: 0, duration: 0.6, ease: 'settle' }, 0.24)
+    .to(line, { opacity: 0, duration: 0.35 }, 0.2)
     .set(box, { visibility: 'hidden' })
 }
 
