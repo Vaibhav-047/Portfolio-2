@@ -67,6 +67,7 @@ function Contract({ pr, n }: { pr: Project; n: number }) {
         </div>
       </div>
       {pr.id === 'project-1' && <Commands />}
+      {pr.id === 'project-4' && <button className="btn btn-dark mt-3" onClick={() => setUi({ dialog: 'ridges' })}>Walk the ridges</button>}
       {pr.id === 'project-5' && <button className="btn btn-dark mt-3" onClick={() => setUi({ dialog: 'bridge' })}>Cross the lantern bridge</button>}
       <h4 className="head mt-4">How it fits together</h4>
       <ol className="mt-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

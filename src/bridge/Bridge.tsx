@@ -29,12 +29,12 @@ export default function Bridge({ onClose }: { onClose: () => void }) {
     <Dialog title="The lantern bridge" hideTitle kind="" onClose={onClose} className="h-dvh w-screen bg-night">
       <div className="flex flex-wrap items-center gap-x-4 border-b border-gold/40 bg-night px-3">
         <h2 className="display text-xl">The lantern bridge</h2>
-        <p className="text-mist">SYNAPSE, replayed: each piece of a reply lights a lantern, and pauses leave gaps.</p>
+        <p className="text-mist max-md:hidden">SYNAPSE, replayed: each piece of a reply lights a lantern, and pauses leave gaps.</p>
         <button className="icon-btn ml-auto" aria-label="Leave the bridge" onClick={onClose}><X aria-hidden /></button>
       </div>
       <div className="relative min-h-0 flex-1">
         {ok ? <canvas ref={cv} aria-hidden className="absolute inset-0 h-full w-full" /> : <p className="p-6">This view needs WebGL 2. The reply is below.</p>}
-        <dl className="lacquer data absolute right-3 top-3 grid grid-cols-[auto_auto] gap-x-4 px-4 py-3">
+        <dl className="lacquer data absolute right-2 top-2 text-[.75rem] sm:right-3 sm:top-3 sm:text-[.86rem] grid grid-cols-[auto_auto] gap-x-4 px-4 py-3">
           <dt>First piece</dt><dd>{n ? `${ALL[0].at} ms` : '…'}</dd>
           <dt>Pieces</dt><dd>{n} / {ALL.length}</dd>
           <dt>Speed</dt><dd>{n > 1 ? `${((n - 1) / ((last.at - ALL[0].at) / 1000)).toFixed(0)} a second` : '…'}</dd>

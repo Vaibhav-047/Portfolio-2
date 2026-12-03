@@ -17,6 +17,7 @@ import Temple from './sections/Temple'
 import Tower from './sections/Tower'
 
 const Duel = lazy(() => import('./modes/Duel'))
+const Ridges = lazy(() => import('./ridges/Ridges'))
 const Bridge = lazy(() => import('./bridge/Bridge'))
 const RooftopRun = lazy(() => import('./modes/RooftopRun'))
 const GuidedTour = lazy(() => import('./components/GuidedTour'))
@@ -127,6 +128,7 @@ export default function World() {
         {ui_.dialog === 'duel' && <Duel onClose={close} />}
         {ui_.dialog === 'run' && <RooftopRun onClose={close} />}
         {ui_.dialog === 'bridge' && <Bridge onClose={close} />}
+        {ui_.dialog === 'ridges' && <Ridges onClose={close} />}
         {ui_.dialog === 'settings' && <Settings onClose={close} />}
         {ui_.dialog === 'archivist' && <Archivist onClose={close} />}
         {ui_.tour && <GuidedTour onClose={() => setUi({ tour: false })} />}

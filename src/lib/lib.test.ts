@@ -4,6 +4,7 @@ import snapshot from '../data/github-snapshot.json'
 import { portfolio, publish } from '../data/portfolio'
 import { answer, NO_RECORD, suggested } from './faq'
 import { command } from './command'
+import scores from '../ridges/scores.json'
 import { pieces, REPLY } from '../bridge/reply'
 import { makeRope, stepRope } from './rope'
 import { afterAttack, afterStrike, judge, MAX_HITS, newDuel } from './duel'
@@ -59,6 +60,17 @@ describe('GitHub ledger', () => {
     const l = await loadLedger(fail as typeof fetch, { user: '[TODO: u]', repo: '[TODO: r]' }, sample)
     expect(l.sample).toBe(true)
     expect(fail).not.toHaveBeenCalled()
+  })
+})
+
+describe('recorded PERPLEX scores', () => {
+  it('agree with themselves: the sea is the mean surprise and perplexity is e to that', () => {
+    for (const s of scores.sentences) {
+      const mean = s.tokens.reduce((a, t) => a + t.h, 0) / s.tokens.length
+      expect(mean).toBeCloseTo(s.mean, 3)
+      expect(Math.log(s.perplexity)).toBeCloseTo(mean, 3)
+      expect(s.tokens.length).toBeLessThanOrEqual(16)
+    }
   })
 })
 
