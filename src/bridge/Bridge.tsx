@@ -29,7 +29,7 @@ export default function Bridge({ onClose }: { onClose: () => void }) {
     <Dialog title="The lantern bridge" hideTitle kind="" onClose={onClose} className="h-dvh w-screen bg-night">
       <div className="flex flex-wrap items-center gap-x-4 border-b border-gold/40 bg-night px-3">
         <h2 className="display text-xl">The lantern bridge</h2>
-        <p className="text-mist max-md:hidden">SYNAPSE, replayed: each piece of a reply lights a lantern, and pauses leave gaps.</p>
+        <p className="text-mist max-md:hidden [@media(max-height:500px)]:hidden">SYNAPSE, replayed: each piece of a reply lights a lantern, and pauses leave gaps.</p>
         <button className="icon-btn ml-auto" aria-label="Leave the bridge" onClick={onClose}><X aria-hidden /></button>
       </div>
       <div className="relative min-h-0 flex-1">
@@ -42,12 +42,12 @@ export default function Bridge({ onClose }: { onClose: () => void }) {
         </dl>
       </div>
       <div className="border-t border-gold/40 bg-night p-4">
-        <p className="data text-mist">Q: {QUESTION}</p>
-        <p className="mt-1 min-h-[4.5em] max-w-4xl" aria-live="off">{ALL.slice(0, n).map((p) => p.text).join('')}<span className="text-gold">{done ? '' : '▌'}</span></p>
+        <p className="data text-mist [@media(max-height:500px)]:hidden">Q: {QUESTION}</p>
+        <p className="mt-1 min-h-[4.5em] max-w-4xl [@media(max-height:500px)]:line-clamp-2 [@media(max-height:500px)]:min-h-0" aria-live="off">{ALL.slice(0, n).map((p) => p.text).join('')}<span className="text-gold">{done ? '' : '▌'}</span></p>
         <p className="sr-only" role="status">{done ? `Reply finished: ${ALL.map((p) => p.text).join('')}` : ''}</p>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <button className="btn btn-dark" onClick={() => setRun(run + 1)}>{done ? <RotateCcw size={18} aria-hidden /> : <Play size={18} aria-hidden />}Replay</button>
-          <p className="data text-mist">Simulated: no Groq call is made. The words come from the SYNAPSE README and the timing is invented. The live tool needs your own Groq key.</p>
+          <p className="data text-mist [@media(max-height:500px)]:hidden">Simulated: no Groq call is made. The words come from the SYNAPSE README and the timing is invented. The live tool needs your own Groq key.</p>
         </div>
       </div>
     </Dialog>

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import Cursor from './components/Cursor'
 import Hero from './components/Hero'
 import Nav from './components/Nav'
@@ -41,10 +41,6 @@ function Travel() {
 
 export default function World() {
   const ui_ = useUi(), s = useSettings(), time = useTime(), still = useStill()
-  // True once the engine is ready or has declined, so the intro knows which version to play.
-  const [ready, setReady] = useState(false)
-  const onEngine = useCallback(() => setReady(true), [])
-  useEffect(() => { const t = setTimeout(() => setReady(true), 2500); return () => clearTimeout(t) }, [])
   useEffect(() => startLoop(), [still])
   useEffect(() => {
     document.title = `The Quiet Blade: A Developer's Path | ${portfolio.name.full}`
@@ -114,9 +110,9 @@ export default function World() {
   return (
     <>
       <Nav />
-      <Stage onEngine={onEngine} />
+      <Stage />
       <main className="relative z-1">
-        <Hero ready={ready} />
+        <Hero />
         <ProvinceMap />
         <Dojo /><Forge /><Archive /><Battlement /><Temple /><Tower />
       </main>

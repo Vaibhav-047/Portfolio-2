@@ -26,8 +26,8 @@ export default function ProvinceMap() {
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ paused: true })
       tl.fromTo('[data-paper]', { clipPath: 'inset(0 49% 0 49%)' }, { clipPath: 'inset(0 0% 0 0%)', duration: 1.1, ease: 'settle', clearProps: 'clipPath' }, 0)
-        .fromTo('[data-roll="l"]', { x: () => root.current!.clientWidth / 2 - 16 }, { x: 0, duration: 1.1, ease: 'settle' }, 0)
-        .fromTo('[data-roll="r"]', { x: () => -root.current!.clientWidth / 2 + 16 }, { x: 0, duration: 1.1, ease: 'settle' }, 0)
+        .fromTo('[data-roll="l"]', { x: () => (root.current?.clientWidth ?? 0) / 2 - 16 }, { x: 0, duration: 1.1, ease: 'settle' }, 0)
+        .fromTo('[data-roll="r"]', { x: () => -(root.current?.clientWidth ?? 0) / 2 + 16 }, { x: 0, duration: 1.1, ease: 'settle' }, 0)
         .fromTo('[data-roll] i', { backgroundPositionX: '0px' }, { backgroundPositionX: '140px', duration: 1.1, ease: 'settle' }, 0)
         .fromTo('[data-ink]', { '--p': 0 }, { '--p': 1, duration: 1.2, ease: 'sine.inOut', onComplete: () => root.current?.querySelector('[data-ink]')?.classList.remove('masked') }, 0.5)
         .fromTo('[data-rope]', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.5, stagger: 0.09, ease: 'power2.inOut', clearProps: 'strokeDasharray,strokeDashoffset' }, 1.3)

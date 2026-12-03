@@ -162,7 +162,7 @@ function strike(a: [number, number], b: [number, number]) {
   // only what the visitor can see counts, so a narrow screen can still clear the grove
   const inView = ([x, z]: readonly [number, number]) => { const sx = screen([x, 2, z])[0]; return sx > 0 && sx < innerWidth }
   const standing = pieces.filter((p) => p.cuttable && !p.free && p.hiY > 2.6 && inView([p.root.position.x, p.root.position.z])).length, left = Math.round((standing / Math.max(1, roots.filter(inView).length)) * 100)
-  if (left <= 45 && !opened) { opened = true; on.say(portfolio.name.full); window.setTimeout(() => { if (alive) { sfx('bell'); on.opened() } }, calm.matches ? 300 : 4400) }
+  if (left <= 45 && !opened) { opened = true; on.say(portfolio.name.full); window.setTimeout(() => { if (alive) { sfx('bell'); on.opened() } }, calm.matches ? 300 : 3000) }
   else if (!opened) on.say(`${gone.size} cut. Once more.`)
 }
 // ---------- input ----------

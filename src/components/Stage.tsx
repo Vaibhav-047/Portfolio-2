@@ -7,7 +7,7 @@ import { Pic } from './ui'
 
 const LAYERS = ['sky', 'far', 'castle', 'mid', 'fore']
 /** The fixed painting. Images first, so it works everywhere; WebGL takes over once it is ready. */
-export default function Stage({ onEngine }: { onEngine: (ok: boolean) => void }) {
+export default function Stage() {
   const still = useStill(), time = useTime(), { effects } = useSettings(), { section, project, beacon } = useUi()
   const cv = useRef<HTMLCanvasElement>(null)
   const [gl, setGl] = useState(false)
@@ -15,14 +15,13 @@ export default function Stage({ onEngine }: { onEngine: (ok: boolean) => void })
   t0.current = time
   useEffect(() => {
     setGl(false)
-    if (still) { onEngine(false); return }
+    if (still) return
     let alive = true
     void startEngine(cv.current!, () => alive).then(async (ok) => {
       if (ok && alive) { await engine?.begin(t0.current); if (alive) setGl(true) }
-      if (alive) onEngine(ok)
     })
     return () => { alive = false; stopEngine() }
-  }, [still, onEngine])
+  }, [still])
   useEffect(() => { void engine?.setTime(time) }, [time, gl])
   useEffect(() => { engine?.refresh() }, [effects, gl])
   useEffect(() => { engine?.setArt('battlement', project < 0 ? 'battlement' : portfolio.projects[project].scene) }, [project, gl])

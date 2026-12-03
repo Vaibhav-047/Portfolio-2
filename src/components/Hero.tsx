@@ -25,20 +25,21 @@ function TimeChip() {
   )
 }
 
-export default function Hero({ ready }: { ready: boolean }) {
+export default function Hero() {
   const root = useRef<HTMLElement>(null), tl = useRef<gsap.core.Timeline | null>(null), hold = useRef(0)
   const { replay, travel: going, dialog, tour } = useUi(), still = useStill()
-  // 'wait': covered in black until the engine is ready or has declined.
+  // 'wait': covered in black for the moment before the grove takes over.
   const [phase, setPhase] = useState<'wait' | 'grove' | 'run' | 'done'>(() => (isStill() || played() || location.hash.length > 1 ? 'done' : 'wait'))
   const last = useRef(replay)
   if (replay !== last.current) { last.current = replay; if (!still) setPhase('wait') }
   if (still && phase !== 'done') setPhase('done')
 
   useLayoutEffect(() => {
-    if (phase !== 'wait' || !ready) return
+    // The grove has its own renderer, so it never waits on the main engine; without WebGL it hands straight back.
+    if (phase !== 'wait') return
     remember()
-    setPhase(engine ? 'grove' : 'run')
-  }, [phase, ready])
+    setPhase('grove')
+  }, [phase])
   const felled = useRef(false)
   // The grove holds the page still; going anywhere else leaves it.
   useEffect(() => {
@@ -85,8 +86,8 @@ export default function Hero({ ready }: { ready: boolean }) {
         .fromTo('[data-eyebrow]', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 4.5)
         .fromTo('[data-rise]', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.14, ease: 'settle', clearProps: 'transform' }, 4.6)
         .fromTo('[data-cue]', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 5.5)
-      // the valley is already there when the grove clears
-      if (felled.current) t.seek(2.35)
+      // the valley is already there and the blade already fell: start at the name
+      if (felled.current) t.seek(3.3)
     }, root.current!)
     // Reverting a tween that began hidden would leave it hidden, so clear the inline styles outright.
     return () => { ctx.revert(); gsap.set([...els.querySelectorAll('[data-rise],[data-eyebrow],[data-cue],[data-seal],[data-scrim]'), ...all], { clearProps: 'all' }); Object.assign(u, { paper: 1, ink: 2, reveal: 1, push: 0, scarf: 1 }); all.forEach((l) => l.classList.remove('masked')) }

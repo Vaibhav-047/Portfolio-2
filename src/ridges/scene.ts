@@ -46,7 +46,8 @@ export function createRidges(canvas: HTMLCanvasElement, onLabels: (pts: { x: num
     const done = heights.length ? Math.min(1, Math.max(0, (age - heights.length * 0.32 - 0.6) / 1.6)) : 0
     water.value += ((-1.4 + (level * K + 1.4) * (still ? 1 : done)) - water.value) * Math.min(1, dt * 4)
     if (!drag && !still) yaw += dt * 0.05
-    const span = Math.max(14, heights.length * GAP * 1.05), r = span * 1.05 + 6
+    // on a narrow screen, step back until the whole range fits across
+    const span = Math.max(14, heights.length * GAP * 1.05), r = Math.max(span * 1.05 + 6, (span / 2 + 3) / (Math.tan((20 * Math.PI) / 180) * (W / H)) * 0.8)
     camera.position.set(Math.sin(yaw) * r, 4 + span * 0.32, Math.cos(yaw) * r); camera.lookAt([0, 2.2, 0]); camera.updateMatrixWorld()
     const sp = new Vec3(...[camera.position[0] + sunDir[0] * 200, camera.position[1] + sunDir[1] * 200, camera.position[2] + sunDir[2] * 200]); camera.project(sp)
     finU.uSunAt.value = [sp[0] * 0.5 + 0.5, sp[1] * 0.5 + 0.5]
