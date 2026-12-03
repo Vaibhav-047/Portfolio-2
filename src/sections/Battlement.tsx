@@ -67,6 +67,7 @@ function Contract({ pr, n }: { pr: Project; n: number }) {
         </div>
       </div>
       {pr.id === 'project-1' && <Commands />}
+      {pr.id === 'project-5' && <button className="btn btn-dark mt-3" onClick={() => setUi({ dialog: 'bridge' })}>Cross the lantern bridge</button>}
       <h4 className="head mt-4">How it fits together</h4>
       <ol className="mt-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {pr.architecture.map((a, i) => <li key={i}><button aria-pressed={i === stage} onClick={() => setStage(i)} className={`relative min-h-12 w-full overflow-hidden border-2 border-night px-3 py-1 text-left ${i === stage ? 'bg-night text-paper' : 'hover:bg-night/10'}`}><span className="data mr-2">{i + 1}</span><T>{a.stage}</T>{i <= stage && <span aria-hidden className="pulse-run absolute bottom-0 left-0 h-[3px] w-1/4 bg-gold" style={{ animationDelay: `${i * 0.5}s` }} />}</button></li>)}

@@ -4,6 +4,7 @@ import snapshot from '../data/github-snapshot.json'
 import { portfolio, publish } from '../data/portfolio'
 import { answer, NO_RECORD, suggested } from './faq'
 import { command } from './command'
+import { pieces, REPLY } from '../bridge/reply'
 import { makeRope, stepRope } from './rope'
 import { afterAttack, afterStrike, judge, MAX_HITS, newDuel } from './duel'
 import { issueOf, loadLedger, toPr, totals } from './github'
@@ -58,6 +59,16 @@ describe('GitHub ledger', () => {
     const l = await loadLedger(fail as typeof fetch, { user: '[TODO: u]', repo: '[TODO: r]' }, sample)
     expect(l.sample).toBe(true)
     expect(fail).not.toHaveBeenCalled()
+  })
+})
+
+describe('lantern bridge replay', () => {
+  it('keeps every character, in order, and leaves gaps only after long pauses', () => {
+    const p = pieces()
+    expect(p.map((x) => x.text).join('')).toBe(REPLY)
+    for (let i = 1; i < p.length; i++) expect(p[i].at).toBeGreaterThan(p[i - 1].at)
+    for (let i = 0; i < p.length - 1; i++) expect(p[i].gap).toBe(p[i + 1].at - p[i].at > 300)
+    expect(p.length).toBeLessThanOrEqual(128)
   })
 })
 

@@ -26,7 +26,7 @@ export const resetExploration = () => {
   healed.set(false)
 }
 
-export type DialogName = 'duel' | 'run' | 'settings' | 'archivist' | 'menu'
+export type DialogName = 'duel' | 'run' | 'bridge' | 'settings' | 'archivist' | 'menu'
 type Ui = { dialog: DialogName | null; tour: boolean; travel: Place | null; section: string; project: number; sound: boolean; replay: number; beacon: boolean; duelWon: boolean; grove: boolean }
 // Sound is deliberately not saved: every visit starts silent.
 export const ui = createStore<Ui>({ dialog: null, tour: false, travel: null, section: 'opening', project: -1, sound: false, replay: 0, beacon: false, duelWon: false, grove: false })

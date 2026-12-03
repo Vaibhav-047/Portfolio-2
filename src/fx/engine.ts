@@ -173,7 +173,7 @@ export async function createEngine(canvas: HTMLCanvasElement) {
     const { section: sec, beacon, dialog } = ui.get(), sy = scrollY, moved = Math.abs(sy - lastScroll) > 0.5
     lastScroll = sy
     // The duel and the rooftop run own the screen and their own canvas; this one rests.
-    if (dialog === 'duel' || dialog === 'run' || ui.get().grove) return
+    if (dialog === 'duel' || dialog === 'run' || dialog === 'bridge' || ui.get().grove) return
     // 30fps while nothing is happening and someone is probably reading
     const quiet = !moved && idle > 0.6 && !trip && !trans && u.slash === 0 && u.shock === 0 && u.reveal >= 1 && wash >= 1
     if (quiet && now - lastDraw < 0.03) return
