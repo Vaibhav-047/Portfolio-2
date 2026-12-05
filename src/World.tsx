@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import Cursor from './components/Cursor'
 import Hero from './components/Hero'
 import Nav from './components/Nav'
@@ -6,7 +6,7 @@ import ProvinceMap from './components/ProvinceMap'
 import Stage from './components/Stage'
 import { places } from './data/places'
 import { portfolio } from './data/portfolio'
-import { burst, gsap, lenis, scrollToEl, ScrollTrigger, shockwave, skipTravel, startLoop, u } from './fx/core'
+import { burst, gsap, lenis, scrollToEl, ScrollTrigger, shockwave, skipTravel, slash, startLoop, u } from './fx/core'
 import { syncAudio } from './lib/audio'
 import { markVisited, setUi, ui, useSettings, useStill, useTime, useUi } from './lib/state'
 import Archive from './sections/Archive'
@@ -17,6 +17,8 @@ import Temple from './sections/Temple'
 import Tower from './sections/Tower'
 
 const Duel = lazy(() => import('./modes/Duel'))
+const Ridges = lazy(() => import('./ridges/Ridges'))
+const Bridge = lazy(() => import('./bridge/Bridge'))
 const RooftopRun = lazy(() => import('./modes/RooftopRun'))
 const GuidedTour = lazy(() => import('./components/GuidedTour'))
 const Settings = lazy(() => import('./components/Settings'))
@@ -29,7 +31,7 @@ function Travel() {
       {to && (
         <div id="travel" className="fixed inset-0 z-72 cursor-pointer" onClick={skipTravel}>
           <span className="sr-only">Traveling to {to.name}</span>
-          <svg id="rope" aria-hidden viewBox={`0 0 ${innerWidth} ${innerHeight}`} className="absolute inset-0 h-full w-full"><path d={`M${innerWidth / 2} ${innerHeight + 20}Q${innerWidth * (0.5 + (to.x - 50) * 0.003)} ${innerHeight * 0.7} ${(innerWidth * to.x) / 100} ${(innerHeight * Math.min(to.y, 70)) / 100}`} fill="none" stroke="#D8B15A" strokeWidth={3} /></svg>
+          <svg id="rope" aria-hidden viewBox={`0 0 ${innerWidth} ${innerHeight}`} className="absolute inset-0 h-full w-full"><path fill="none" stroke="#c9a468" strokeWidth={4} strokeLinejoin="round" style={{ filter: 'drop-shadow(0 2px 2px #000)' }} /><circle r={7} fill="#D8B15A" /></svg>
           <div aria-hidden className="absolute inset-0 grid place-items-center"><span id="travel-title" className="display swash px-3 text-[clamp(2.2rem,8vw,6rem)]"><span className="bt masked" style={{ ['--p' as string]: 'inherit' }}>{to.name}</span></span></div>
         </div>
       )}
@@ -39,10 +41,6 @@ function Travel() {
 
 export default function World() {
   const ui_ = useUi(), s = useSettings(), time = useTime(), still = useStill()
-  // True once the engine is ready or has declined, so the intro knows which version to play.
-  const [ready, setReady] = useState(false)
-  const onEngine = useCallback(() => setReady(true), [])
-  useEffect(() => { const t = setTimeout(() => setReady(true), 2500); return () => clearTimeout(t) }, [])
   useEffect(() => startLoop(), [still])
   useEffect(() => {
     document.title = `The Quiet Blade: A Developer's Path | ${portfolio.name.full}`
@@ -85,6 +83,12 @@ export default function World() {
       gsap.to(b, { x: (e.clientX - r.left - r.width / 2) * 0.16, y: (e.clientY - r.top - r.height / 2) * 0.22, duration: 0.3, overwrite: 'auto' })
     }
     const out = (e: PointerEvent) => { const b = (e.target as Element).closest?.<HTMLElement>('.btn'); if (b && !b.contains(e.relatedTarget as Node)) gsap.to(b, { x: 0, y: 0, duration: 0.5, ease: 'settle', overwrite: 'auto' }) }
+    // drag across the scenery to cut it; text, panels and controls are left alone
+    let from: PointerEvent | null = null
+    const draw = (e: PointerEvent) => { from = !still && e.pointerType === 'mouse' && e.button === 0 && !ui.get().dialog && !ui.get().grove && !(e.target as Element).closest?.('a,button,input,select,textarea,dialog,header.fixed,.paper,.lacquer,h1,h2,h3,p,li,dl,label,[role=region]') ? e : null; if (from) e.preventDefault() }
+    const strike = (e: PointerEvent) => { if (from && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > 90) slash(from.clientX, from.clientY, e.clientX, e.clientY); from = null }
+    const noSelect = (e: Event) => { if (from) e.preventDefault() }
+    addEventListener('pointerdown', draw); addEventListener('pointerup', strike); document.addEventListener('selectstart', noSelect)
     // type "deflect" for a blade clash
     let typed = ''
     const key = (e: KeyboardEvent) => {
@@ -100,24 +104,27 @@ export default function World() {
     const tapInk = (e: PointerEvent) => { wake(); if ((e.target as Element).closest?.('.seal')) burst(e.clientX, e.clientY, 'ink', 8) }
     wake()
     addEventListener('pointermove', move, { passive: true }); addEventListener('pointermove', wake, { passive: true }); addEventListener('pointerout', out, { passive: true }); addEventListener('pointerdown', tapInk); addEventListener('keydown', key); addEventListener('wheel', wake, { passive: true })
-    return () => { clearTimeout(idle); removeEventListener('pointermove', move); removeEventListener('pointermove', wake); removeEventListener('pointerout', out); removeEventListener('pointerdown', tapInk); removeEventListener('keydown', key); removeEventListener('wheel', wake) }
+    return () => { clearTimeout(idle); removeEventListener('pointerdown', draw); removeEventListener('pointerup', strike); document.removeEventListener('selectstart', noSelect); removeEventListener('pointermove', move); removeEventListener('pointermove', wake); removeEventListener('pointerout', out); removeEventListener('pointerdown', tapInk); removeEventListener('keydown', key); removeEventListener('wheel', wake) }
   }, [still])
   const close = () => setUi({ dialog: null })
   return (
     <>
       <Nav />
-      <Stage onEngine={onEngine} />
+      <Stage />
       <main className="relative z-1">
-        <Hero ready={ready} />
+        <Hero />
         <ProvinceMap />
         <Dojo /><Forge /><Archive /><Battlement /><Temple /><Tower />
       </main>
       <div id="cut" aria-hidden><i /></div>
+      <div id="letterbox" aria-hidden><i /><i /></div>
       <Travel />
       <div id="bursts" aria-hidden />
       <Suspense fallback={null}>
         {ui_.dialog === 'duel' && <Duel onClose={close} />}
         {ui_.dialog === 'run' && <RooftopRun onClose={close} />}
+        {ui_.dialog === 'bridge' && <Bridge onClose={close} />}
+        {ui_.dialog === 'ridges' && <Ridges onClose={close} />}
         {ui_.dialog === 'settings' && <Settings onClose={close} />}
         {ui_.dialog === 'archivist' && <Archivist onClose={close} />}
         {ui_.tour && <GuidedTour onClose={() => setUi({ tour: false })} />}

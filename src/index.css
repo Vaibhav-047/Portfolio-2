@@ -31,7 +31,7 @@
   .paper { position: relative; color: #12182a; isolation: isolate; }
   .paper::before { content: ''; position: absolute; inset: -6px; z-index: -1; background: url(/art/grain.webp), linear-gradient(165deg, #F2EAD9, #e6dabf); mask: url(/edge.svg) 0 0 / 100% 100%; -webkit-mask: url(/edge.svg) 0 0 / 100% 100%; }
   .swash { position: relative; isolation: isolate; }
-  .swash::before { content: ''; position: absolute; inset: -1.3rem -2.2rem -.7rem -1.4rem; z-index: -1; background: rgb(11 16 32 / .9); mask: url(/swash.svg) 0 0 / 100% 100%; -webkit-mask: url(/swash.svg) 0 0 / 100% 100%; }
+  .swash::before { content: ''; position: absolute; inset: -1.6rem -2.4rem -1.4rem; z-index: -1; background: rgb(7 11 22 / .88); filter: blur(22px); }
   .gold-rule { border: 0; height: 12px; background: no-repeat 0 50% / 100% 12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 12' preserveAspectRatio='none'%3E%3Cpath d='M0 6 60 4 92 9 150 5 171 8 240 3 262 8 330 6 400 5' fill='none' stroke='%23b8903a' stroke-width='1.6'/%3E%3C/svg%3E"); }
   .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 48px; padding: .5rem 1.2rem; font-weight: 700; line-height: 1.2; text-align: center; border: 1px solid currentColor; will-change: transform; }
   .btn-gold { background: var(--color-gold); color: var(--color-night); border-color: var(--color-gold); }
@@ -50,10 +50,13 @@
 #stage[data-raised] { z-index: 68; }
 .hero-box { position: absolute; inset: -26px; container-type: size; }
 .hero-box img { position: absolute; --w: max(100cqw, 177.78cqh); width: var(--w); max-width: none; aspect-ratio: 16/9; left: calc((100cqw - var(--w)) * .78); top: calc((100cqh - var(--w) * .5625) * .5); }
-.hero-scrim { background: linear-gradient(to top, rgb(11 16 32 / .94), rgb(11 16 32 / .8) 46%, rgb(11 16 32 / .5) 64%, transparent 82%); }
+.hero-scrim { background: linear-gradient(to top, rgb(11 16 32 / .94), rgb(11 16 32 / .84) 46%, rgb(11 16 32 / .74) 74%, transparent 94%); }
 @media (min-width: 1024px) { .hero-scrim { background: linear-gradient(to right, rgb(11 16 32 / .82), rgb(11 16 32 / .5) 30%, transparent 56%); } }
 #cut { position: fixed; inset: 0; z-index: 76; visibility: hidden; pointer-events: none; overflow: hidden; }
-#cut i { position: absolute; left: -20vmax; top: 50%; width: calc(100vw + 40vmax); height: 5px; margin-top: -2px; rotate: -24.06deg; transform-origin: 0 50%; background: linear-gradient(90deg, transparent, #fff 12%, #fff8e0 60%, var(--color-gold) 96%, transparent); clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%); box-shadow: 0 0 24px #fff; }
+#cut i { position: absolute; left: -20vmax; top: 50%; width: calc(100vw + 40vmax); height: 5px; margin-top: -2px; transform: rotate(-24.06deg); transform-origin: 0 50%; background: linear-gradient(90deg, transparent, #fff 12%, #fff8e0 60%, var(--color-gold) 96%, transparent); clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%); box-shadow: 0 0 24px #fff; }
+#letterbox { position: fixed; inset: 0; z-index: 73; pointer-events: none; }
+#letterbox i { position: absolute; inset: 0 0 auto; height: min(8svh, 72px); background: #03050a; transform: scaleY(var(--lb, 0)); transform-origin: 50% 0; }
+#letterbox i + i { inset: auto 0 0; transform-origin: 50% 100%; }
 #bursts { position: fixed; inset: 0; z-index: 78; pointer-events: none; overflow: hidden; }
 #bursts b { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform; }
 #bursts .spark { width: 14px; height: 2px; background: #ffe0a0; }
@@ -94,6 +97,14 @@ dialog.unroll[open] { animation: unroll .55s cubic-bezier(.16,1,.3,1) both; tran
 .fade-in { animation: fadein .7s ease both; }
 @keyframes fadein { from { opacity: 0 } }
 .rain-title { text-shadow: 0 2px 18px rgb(11 16 32 / .9); }
+/* the page's progress, as a blade being drawn */
+.blade-progress { position: absolute; left: 0; bottom: -3px; width: 100%; height: 3px; display: none; transform-origin: 0 50%; background: linear-gradient(90deg, var(--color-gold), #fff3c9 96%, #fff); clip-path: polygon(0 0, 99% 0, 100% 50%, 99% 100%, 0 100%); }
+@supports (animation-timeline: scroll()) {
+  .blade-progress { display: block; animation: blade linear both; animation-timeline: scroll(root); }
+  html:not([data-still='1']) main .paper :is(li, dd) { animation: inkin linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+}
+@keyframes blade { from { transform: scaleX(0) } }
+@keyframes inkin { from { opacity: 0; clip-path: inset(0 100% 0 0) } to { opacity: 1; clip-path: inset(-32px) } }
 /* ---------- still ---------- */
 [data-still='1'] *, [data-still='1'] *::before, [data-still='1'] *::after { animation-duration: .001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
 [data-still='1'] .cue-leaf { animation: none !important; opacity: 1; }

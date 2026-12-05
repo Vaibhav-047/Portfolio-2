@@ -24,6 +24,7 @@ export default function Nav() {
             <button className="icon-btn ml-1 lg:hidden" aria-label="Menu" aria-haspopup="dialog" onClick={() => setUi({ dialog: 'menu' })}><Menu aria-hidden size={22} /></button>
           </div>
         </nav>
+        <i aria-hidden className="blade-progress" />
       </header>
       {dialog === 'menu' && (
         <Dialog title="Menu" onClose={() => setUi({ dialog: null })} className={SHEET}>

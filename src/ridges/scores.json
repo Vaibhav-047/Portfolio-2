@@ -1,0 +1,340 @@
+{
+ "model": "HuggingFaceTB/SmolLM2-135M-Instruct",
+ "dtype": "int8",
+ "backend": "onnxruntime-node CPU",
+ "recorded": "2026-12-03",
+ "sentences": [
+  {
+   "text": "The capital of France is Paris",
+   "perplexity": 1204.393,
+   "mean": 7.09373,
+   "tokens": [
+    {
+     "t": "The",
+     "h": 9.83383,
+     "alt": [
+      " the",
+      " I",
+      "-"
+     ]
+    },
+    {
+     "t": " capital",
+     "h": 19.54258,
+     "alt": [
+      "L",
+      "C",
+      "Community"
+     ]
+    },
+    {
+     "t": " of",
+     "h": 1.19222,
+     "alt": [
+      " of",
+      " city",
+      "\n"
+     ]
+    },
+    {
+     "t": " France",
+     "h": 4.88854,
+     "alt": [
+      " .",
+      " the",
+      " ["
+     ]
+    },
+    {
+     "t": " is",
+     "h": 3.97349,
+     "alt": [
+      "\n",
+      ",",
+      " and"
+     ]
+    },
+    {
+     "t": " Paris",
+     "h": 3.13173,
+     "alt": [
+      " located",
+      " called",
+      " Paris"
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Python love I",
+   "perplexity": 17965.3248,
+   "mean": 9.7962,
+   "tokens": [
+    {
+     "t": "Python",
+     "h": 13.74785,
+     "alt": [
+      " the",
+      "-",
+      " "
+     ]
+    },
+    {
+     "t": " love",
+     "h": 10.15048,
+     "alt": [
+      "-",
+      "\n",
+      " and"
+     ]
+    },
+    {
+     "t": " I",
+     "h": 5.49026,
+     "alt": [
+      "-",
+      " and",
+      " it"
+     ]
+    }
+   ]
+  },
+  {
+   "text": "I build interfaces you can feel.",
+   "perplexity": 2202.8402,
+   "mean": 7.6975,
+   "tokens": [
+    {
+     "t": "I",
+     "h": 7.39741,
+     "alt": [
+      " the",
+      " ",
+      "-"
+     ]
+    },
+    {
+     "t": " build",
+     "h": 12.11585,
+     "alt": [
+      "'m",
+      "'ve",
+      "'ll"
+     ]
+    },
+    {
+     "t": " interfaces",
+     "h": 12.23502,
+     "alt": [
+      " a",
+      " my",
+      " and"
+     ]
+    },
+    {
+     "t": " you",
+     "h": 8.04004,
+     "alt": [
+      " between",
+      " that",
+      " for"
+     ]
+    },
+    {
+     "t": " can",
+     "h": 2.08429,
+     "alt": [
+      " can",
+      "'re",
+      " don"
+     ]
+    },
+    {
+     "t": " feel",
+     "h": 7.60248,
+     "alt": [
+      " use",
+      "'t",
+      " customize"
+     ]
+    },
+    {
+     "t": ".",
+     "h": 4.40744,
+     "alt": [
+      " for",
+      " and",
+      " comfortable"
+     ]
+    }
+   ]
+  },
+  {
+   "text": "The moon rose over the quiet mountains.",
+   "perplexity": 758.7774,
+   "mean": 6.63171,
+   "tokens": [
+    {
+     "t": "The",
+     "h": 10.03496,
+     "alt": [
+      " the",
+      " I",
+      " "
+     ]
+    },
+    {
+     "t": " moon",
+     "h": 16.70373,
+     "alt": [
+      "L",
+      "Community",
+      "N"
+     ]
+    },
+    {
+     "t": " rose",
+     "h": 6.78853,
+     "alt": [
+      "light",
+      "\"",
+      "\n"
+     ]
+    },
+    {
+     "t": " over",
+     "h": 1.8942,
+     "alt": [
+      " over",
+      " above",
+      " like"
+     ]
+    },
+    {
+     "t": " the",
+     "h": 0.95151,
+     "alt": [
+      " the",
+      " my",
+      " our"
+     ]
+    },
+    {
+     "t": " quiet",
+     "h": 10.23476,
+     "alt": [
+      " horizon",
+      " hills",
+      " crest"
+     ]
+    },
+    {
+     "t": " mountains",
+     "h": 3.23612,
+     "alt": [
+      " hills",
+      " town",
+      " horizon"
+     ]
+    },
+    {
+     "t": ".",
+     "h": 3.20986,
+     "alt": [
+      " of",
+      " and",
+      ","
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Mountains quiet the over rose moon the.",
+   "perplexity": 47873.2489,
+   "mean": 10.77631,
+   "tokens": [
+    {
+     "t": "Mount",
+     "h": 13.57244,
+     "alt": [
+      " the",
+      " ",
+      " I"
+     ]
+    },
+    {
+     "t": "ains",
+     "h": 18.74041,
+     "alt": [
+      " to",
+      " enough",
+      " in"
+     ]
+    },
+    {
+     "t": " quiet",
+     "h": 12.25552,
+     "alt": [
+      " do",
+      " of",
+      " de"
+     ]
+    },
+    {
+     "t": " the",
+     "h": 6.55826,
+     "alt": [
+      " and",
+      ".",
+      ","
+     ]
+    },
+    {
+     "t": " over",
+     "h": 8.82023,
+     "alt": [
+      " moment",
+      " time",
+      " day"
+     ]
+    },
+    {
+     "t": " rose",
+     "h": 11.13605,
+     "alt": [
+      " the",
+      " ",
+      " their"
+     ]
+    },
+    {
+     "t": " moon",
+     "h": 10.32309,
+     "alt": [
+      "-",
+      ".",
+      " and"
+     ]
+    },
+    {
+     "t": " the",
+     "h": 6.51173,
+     "alt": [
+      "\n",
+      " of",
+      "light"
+     ]
+    },
+    {
+     "t": ".",
+     "h": 9.06907,
+     "alt": [
+      " last",
+      " night",
+      " sky"
+     ]
+    }
+   ]
+  }
+ ]
+}

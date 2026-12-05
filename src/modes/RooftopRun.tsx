@@ -38,14 +38,13 @@ export default function RooftopRun({ onClose }: { onClose: () => void }) {
     size()
     const imgs = ['sky', 'far', 'mid'].map((l) => { const i = new Image(); i.src = `/art/hero-night-${l}-800.webp`; return i })
     let t = 0, camX = me.current.x, camY = me.current.y, cur: Place | null = null, jumpHeld = false, stepAt = 0
-    const ghosts: { x: number; y: number; f: number; l: number }[] = [], bits: { x: number; y: number; vx: number; vy: number; l: number; tile: boolean }[] = []
+    const ghosts: { p: string; x: number; y: number; f: number; l: number }[] = [], bits: { x: number; y: number; vx: number; vy: number; l: number; tile: boolean }[] = []
     const puff = (x: number, y: number, n: number, tile: boolean) => { if (!still) for (let i = 0; i < n; i++) bits.push({ x, y, vx: (Math.random() - 0.5) * 160, vy: -Math.random() * 110, l: 0.6, tile }) }
-    const body = (x: number, y: number, f: number, a: number, run: number) => {
-      c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(f, 1); c.fillStyle = '#04060c'
-      c.beginPath(); c.moveTo(-15, 0); c.bezierCurveTo(-16, -26, -12, -40, -6, -46); c.lineTo(9, -46); c.bezierCurveTo(16, -36, 18, -20, 13 + run * 5, 0); c.lineTo(5, -6); c.closePath(); c.fill()
-      c.beginPath(); c.ellipse(3, -54, 8, 9, 0, 0, 7); c.fill()
-      c.fillStyle = '#E2583E'; const w = Math.sin(t * 9) * 4; c.beginPath(); c.moveTo(-2, -47); c.bezierCurveTo(-22, -52 + w, -34, -42 - w, -52, -48 + w); c.bezierCurveTo(-32, -38, -20, -38, -2, -41); c.fill(); c.restore()
-    }
+    const load = (src: string) => { const i = new Image(); i.src = src; return i }
+    const runner = Object.fromEntries(['stand', 'jump', 'grapple', ...Array.from({ length: 8 }, (_, i) => `run${i}`)].map((p) => [p, load(`/sprites/hero-${p}.webp`)]))
+    const roofTex = load('/sprites/roof.webp'), wallTex = load('/sprites/wall.webp')
+    const poseOf = () => { const p = me.current; return p.hook ? 'grapple' : p.ground <= 0 ? 'jump' : Math.abs(p.vx) > 40 ? `run${Math.floor(t * 14) % 8}` : 'stand' }
+    const body = (pose: string, x: number, y: number, f: number, a: number) => { const i = runner[pose]; if (!i.complete || !i.naturalWidth) return; c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(f, 1); c.drawImage(i, -84, -147 + 2, 168, 168); c.restore() }
     const tick = (_: number, ms: number) => {
       if (document.hidden) return
       const dt = Math.min(0.033, ms / 1000), p = me.current, k = held.current
@@ -76,7 +75,7 @@ export default function RooftopRun({ onClose }: { onClose: () => void }) {
       let near: Place | null = null
       places.forEach((q, i) => { const l = lanternOf(i); if (Math.abs(l.x - p.x) < 90 && Math.abs(l.y - p.y) < 120) { near = q; p.last = i } })
       if (near !== cur) { cur = near; setAt(near); if (near) sfx('bell') }
-      if (!still && Math.abs(p.vx) > 250) ghosts.push({ x: p.x, y: p.y, f: p.face, l: 0.25 })
+      if (!still && Math.abs(p.vx) > 250) ghosts.push({ p: poseOf(), x: p.x, y: p.y, f: p.face, l: 0.25 })
       const follow = 1 - Math.exp(-5 * dt)
       camX += (p.x + p.face * 60 - camX) * follow; camY += (p.y - 40 - camY) * follow
       // ---------- draw ----------
@@ -86,10 +85,11 @@ export default function RooftopRun({ onClose }: { onClose: () => void }) {
       c.save(); c.translate(W / 2 - camX, H * (H < 520 ? 0.8 : 0.62) - camY)
       for (const r of ROOFS) {
         if (r.x > camX + W || r.x + r.w < camX - W) continue
-        c.fillStyle = '#080d19'; c.fillRect(r.x + 26, r.y + 20, r.w - 52, 900)
-        c.fillStyle = '#f2c25f'; for (let i = 0; i < Math.floor(r.w / 110); i++) c.fillRect(r.x + 60 + i * 100, r.y + 62, 22, 26)
-        c.fillStyle = '#141d33'; c.beginPath(); c.moveTo(r.x - 22, r.y + 34); c.quadraticCurveTo(r.x + 10, r.y + 22, r.x, r.y); c.lineTo(r.x + r.w, r.y); c.quadraticCurveTo(r.x + r.w - 10, r.y + 22, r.x + r.w + 22, r.y + 34); c.closePath(); c.fill()
-        c.strokeStyle = '#33446b'; c.lineWidth = 3; c.beginPath(); for (let x = r.x + 14; x < r.x + r.w; x += 26) { c.moveTo(x, r.y + 4); c.lineTo(x, r.y + 30) } c.stroke(); c.fillStyle = '#4a5f8c'; c.fillRect(r.x, r.y - 3, r.w, 6)
+        c.fillStyle = '#070b14'; c.fillRect(r.x + 26, r.y + 30, r.w - 52, 900)
+        if (wallTex.complete && wallTex.naturalWidth) { c.save(); c.beginPath(); c.rect(r.x + 26, r.y + 40, r.w - 52, 150); c.clip(); for (let x = r.x + 26; x < r.x + r.w; x += 150) c.drawImage(wallTex, x, r.y + 40, 150, 150); c.restore(); const sh = c.createLinearGradient(0, r.y + 40, 0, r.y + 190); sh.addColorStop(0, 'rgba(4,7,14,.75)'); sh.addColorStop(0.35, 'rgba(4,7,14,.05)'); sh.addColorStop(1, '#070b14'); c.fillStyle = sh; c.fillRect(r.x + 26, r.y + 40, r.w - 52, 151) }
+        c.save(); c.beginPath(); c.moveTo(r.x - 26, r.y + 62); c.quadraticCurveTo(r.x + 2, r.y + 40, r.x, r.y - 4); c.lineTo(r.x + r.w, r.y - 4); c.quadraticCurveTo(r.x + r.w - 2, r.y + 40, r.x + r.w + 26, r.y + 62); c.closePath(); c.clip(); c.fillStyle = '#10192b'; c.fillRect(r.x - 30, r.y - 5, r.w + 60, 70)
+        if (roofTex.complete && roofTex.naturalWidth) for (let x = r.x - 30, i = 0; x < r.x + r.w + 30; x += 100, i++) { c.save(); c.translate(x + (i % 2 ? 100 : 0), 0); c.scale(i % 2 ? -1 : 1, 1); c.drawImage(roofTex, 0, r.y - 5, 100.5, 70); c.restore() }
+        c.restore(); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(r.x - 10, r.y + 62, r.w + 20, 7)
         if (r.place !== undefined) {
           const l = lanternOf(r.place), on = r.place === p.last, g = c.createRadialGradient(l.x, l.y - 66, 4, l.x, l.y - 66, 90); g.addColorStop(0, `rgba(255,190,90,${on ? 0.75 : 0.4})`); g.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = g; c.fillRect(l.x - 90, l.y - 156, 180, 180)
           c.fillStyle = '#04060c'; c.fillRect(l.x - 3, l.y - 50, 6, 50); c.fillStyle = '#ffcf83'; c.beginPath(); c.ellipse(l.x, l.y - 66, 13, 18, 0, 0, 7); c.fill()
@@ -97,9 +97,9 @@ export default function RooftopRun({ onClose }: { onClose: () => void }) {
         }
       }
       for (const h of HOOKS) { const near2 = Math.hypot(h.x - p.x, h.y - p.y) < 400, q = 8 + Math.sin(t * 4) * 2; c.strokeStyle = near2 ? '#ffe9b0' : '#D8B15A'; c.lineWidth = near2 ? 4 : 2.5; c.beginPath(); c.arc(h.x, h.y, q + 6, 0.6, 5.4); c.stroke(); c.fillStyle = `rgba(216,177,90,${near2 ? 0.4 : 0.18})`; c.beginPath(); c.arc(h.x, h.y, 28 + q, 0, 7); c.fill() }
-      if (p.hook) { c.strokeStyle = '#d9c9a4'; c.lineWidth = 3; c.beginPath(); c.moveTo(p.x, p.y - 38); c.lineTo(p.hook.x, p.hook.y); c.stroke() }
-      for (let i = ghosts.length; i--;) { const g = ghosts[i]; g.l -= dt; if (g.l <= 0) ghosts.splice(i, 1); else body(g.x, g.y, g.f, g.l * 0.9, 0) }
-      body(p.x, p.y, p.face, 1, p.ground > 0 ? Math.sin(t * 18) * Math.min(1, Math.abs(p.vx) / 200) : 1)
+      if (p.hook) { c.strokeStyle = '#d9c9a4'; c.lineWidth = 3; c.beginPath(); c.moveTo(p.x + 10 * p.face, p.y - 96); c.lineTo(p.hook.x, p.hook.y); c.stroke() }
+      for (let i = ghosts.length; i--;) { const g = ghosts[i]; g.l -= dt; if (g.l <= 0) ghosts.splice(i, 1); else body(g.p, g.x, g.y, g.f, g.l * 0.6) }
+      body(poseOf(), p.x, p.y, p.face, 1)
       for (let i = bits.length; i--;) { const b = bits[i]; b.l -= dt; if (b.l <= 0) { bits.splice(i, 1); continue } b.vy += 500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; c.fillStyle = b.tile ? '#4a5f8c' : 'rgba(169,184,196,.6)'; c.fillRect(b.x, b.y, b.tile ? 6 : 4, b.tile ? 4 : 4) }
       c.restore()
       c.fillStyle = 'rgba(169,184,196,.35)'

@@ -15,7 +15,7 @@ export default function Settings({ onClose }: { onClose: () => void }) {
       <div className="px-5 pb-5">
         {pick('Effects', 'effects', [['cinematic', 'Cinematic'], ['balanced', 'Balanced'], ['still', 'Still']])}
         {pick('Time of day', 'time', [['auto', 'Auto'], ['dawn', 'Dawn mist'], ['dusk', 'Maple dusk'], ['night', 'Moonlit night'], ['snow', 'Snow']])}
-        {pick('Weather at the opening', 'weather', [['auto', 'Auto'], ['leaves', 'Leaves'], ['rain', 'Rain'], ['snow', 'Snow'], ['clear', 'Clear']])}
+        {pick('Weather', 'weather', [['auto', 'Auto'], ['leaves', 'Leaves'], ['rain', 'Rain'], ['snow', 'Snow'], ['clear', 'Clear']])}
         {check('Reduce motion', 'reduceMotion')}
         {pick('Cursor', 'cursor', [['blade', 'Blade'], ['minimal', 'Minimal'], ['native', 'Native']])}
         <Row label="Mute all sound"><input type="checkbox" className="h-6 w-6" checked={!sound} onChange={(e) => setUi({ sound: !e.target.checked })} /></Row>

@@ -3,6 +3,10 @@ import { contributions, taskOf } from '../data/contributions'
 import snapshot from '../data/github-snapshot.json'
 import { portfolio, publish } from '../data/portfolio'
 import { answer, NO_RECORD, suggested } from './faq'
+import { command } from './command'
+import scores from '../ridges/scores.json'
+import { pieces, REPLY } from '../bridge/reply'
+import { makeRope, stepRope } from './rope'
 import { afterAttack, afterStrike, judge, MAX_HITS, newDuel } from './duel'
 import { issueOf, loadLedger, toPr, totals } from './github'
 
@@ -59,6 +63,37 @@ describe('GitHub ledger', () => {
   })
 })
 
+describe('recorded PERPLEX scores', () => {
+  it('agree with themselves: the sea is the mean surprise and perplexity is e to that', () => {
+    for (const s of scores.sentences) {
+      const mean = s.tokens.reduce((a, t) => a + t.h, 0) / s.tokens.length
+      expect(mean).toBeCloseTo(s.mean, 3)
+      expect(Math.log(s.perplexity)).toBeCloseTo(mean, 3)
+      expect(s.tokens.length).toBeLessThanOrEqual(16)
+    }
+  })
+})
+
+describe('lantern bridge replay', () => {
+  it('keeps every character, in order, and leaves gaps only after long pauses', () => {
+    const p = pieces()
+    expect(p.map((x) => x.text).join('')).toBe(REPLY)
+    for (let i = 1; i < p.length; i++) expect(p[i].at).toBeGreaterThan(p[i - 1].at)
+    for (let i = 0; i < p.length - 1; i++) expect(p[i].gap).toBe(p[i + 1].at - p[i].at > 300)
+    expect(p.length).toBeLessThanOrEqual(128)
+  })
+})
+
+describe('world commands', () => {
+  it('matches, refuses danger first, and admits the unknown', () => {
+    expect(command('Make it SNOW please').act).toBe('snow')
+    expect(command('call the birds').act).toBe('birds')
+    expect(command('bring the night').act).toBe('night')
+    expect(command('delete the moon')).toMatchObject({ act: null, say: expect.stringContaining('Blocked') })
+    expect(command('order a pizza').act).toBeNull()
+  })
+})
+
 describe('published content', () => {
   it('has no placeholder left, and drops what cannot stand alone', () => {
     expect(JSON.stringify(portfolio)).not.toContain('TODO')
@@ -70,6 +105,19 @@ describe('published content', () => {
   it('links every skill to code, and explains every pull request', () => {
     for (const k of portfolio.skills.flatMap((g) => g.skills)) expect(k.projects.length + k.proof.length).toBeGreaterThan(0)
     for (const i of snapshot.items) expect(contributions[taskOf(i.title)], i.title).toBeDefined()
+  })
+})
+
+describe('rope', () => {
+  const run = (n: number, length: number, tip: { x: number; y: number } | null, r = makeRope(22, 0, 0)) => { for (let i = 0; i < n; i++) stepRope(r, { x: 0, y: 0 }, tip, length, 2600, 1 / 120); return r }
+  it('sags when slack, straightens when taut, and falls when cut', () => {
+    const sag = (r: ReturnType<typeof makeRope>) => Math.max(...r.map((p) => p.y))
+    const slack = run(240, 520, { x: 400, y: 0 }), depth = sag(slack)
+    expect(depth).toBeGreaterThan(60)
+    const taut = run(240, 396, { x: 400, y: 0 }, slack)
+    expect(sag(taut)).toBeLessThan(30)
+    expect(taut.at(-1)).toMatchObject({ x: 400, y: 0 })
+    expect(run(120, 396, null, taut).at(-1)!.y).toBeGreaterThan(100)
   })
 })
 

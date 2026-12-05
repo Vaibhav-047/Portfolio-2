@@ -4,8 +4,10 @@ import { Section } from '../components/Section'
 import { Out, T } from '../components/ui'
 import { places } from '../data/places'
 import { portfolio as p, type Project } from '../data/portfolio'
-import { cut, gsap, lenis, ScrollTrigger, scrollToEl } from '../fx/core'
-import { setUi, useStill, useUi } from '../lib/state'
+import { cut, engine, gsap, lenis, ScrollTrigger, scrollToEl } from '../fx/core'
+import { sfx } from '../lib/audio'
+import { command } from '../lib/command'
+import { setSetting, setUi, useStill, useUi } from '../lib/state'
 
 function Frame({ pr }: { pr: Project }) {
   const still = useStill()
@@ -20,6 +22,26 @@ function Frame({ pr }: { pr: Project }) {
       <img src={pr.screenshot} alt={`Screenshot of ${pr.name.replace(/[[\]]/g, '')}`} className="aspect-video w-full object-cover" loading="lazy" width={1280} height={720} />
       <span aria-hidden className="sheen" />
     </div>
+  )
+}
+/** Supremo AI's idea, in this world: a typed command, matched to a fixed list, with the dangerous ones refused. */
+function Commands() {
+  const [text, setText] = useState(''), [say, setSay] = useState('')
+  const run = (t: string) => {
+    const r = command(t)
+    setSay(r.say)
+    if (r.act === 'bell') sfx('bell')
+    else if (r.act === 'birds') engine?.birds(innerWidth * 0.75, innerHeight * 0.3)
+    else if (r.act === 'night' || r.act === 'dawn' || r.act === 'dusk') setSetting({ time: r.act })
+    else if (r.act) setSetting({ weather: r.act === 'clear' ? 'auto' : r.act })
+  }
+  return (
+    <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run(text); setText('') }}>
+      <label className="head" htmlFor="say-it">Command this world</label>
+      <input id="say-it" className="field min-w-0 flex-1 basis-40" maxLength={80} value={text} onChange={(e) => setText(e.target.value)} placeholder="make it snow" />
+      <button className="btn btn-dark">Run</button>
+      <p role="status" className="basis-full min-h-6">{say || 'A small demo on a fixed list, not Supremo AI itself.'}</p>
+    </form>
   )
 }
 function Contract({ pr, n }: { pr: Project; n: number }) {
@@ -44,6 +66,9 @@ function Contract({ pr, n }: { pr: Project; n: number }) {
           </div>
         </div>
       </div>
+      {pr.id === 'project-1' && <Commands />}
+      {pr.id === 'project-4' && <button className="btn btn-dark mt-3" onClick={() => setUi({ dialog: 'ridges' })}>Walk the ridges</button>}
+      {pr.id === 'project-5' && <button className="btn btn-dark mt-3" onClick={() => setUi({ dialog: 'bridge' })}>Cross the lantern bridge</button>}
       <h4 className="head mt-4">How it fits together</h4>
       <ol className="mt-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {pr.architecture.map((a, i) => <li key={i}><button aria-pressed={i === stage} onClick={() => setStage(i)} className={`relative min-h-12 w-full overflow-hidden border-2 border-night px-3 py-1 text-left ${i === stage ? 'bg-night text-paper' : 'hover:bg-night/10'}`}><span className="data mr-2">{i + 1}</span><T>{a.stage}</T>{i <= stage && <span aria-hidden className="pulse-run absolute bottom-0 left-0 h-[3px] w-1/4 bg-gold" style={{ animationDelay: `${i * 0.5}s` }} />}</button></li>)}

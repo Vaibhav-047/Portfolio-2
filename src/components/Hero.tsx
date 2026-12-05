@@ -1,12 +1,15 @@
 import { Swords, Map as MapIcon, ScrollText, SkipForward, Clock3 } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { portfolio as p } from '../data/portfolio'
-import { cut, engine, gsap, scrollToId, u } from '../fx/core'
+import { cut, engine, gsap, lenis, ripple, scrollToId, u } from '../fx/core'
 import { sfx } from '../lib/audio'
 import { isStill, setSetting, setUi, useClock, useSettings, useStill, useTime, useUi } from '../lib/state'
 import { Letters } from './Brush'
 import { RecruiterLink, T } from './ui'
 
+// If the grove cannot be downloaded the page simply opens without it.
+const NoGrove = ({ onFail }: { leaving: boolean; onDone: () => void; onFail: () => void }) => { useEffect(onFail, []); return <></> }
+const Grove = lazy(() => import('../grove/Grove').catch(() => ({ default: NoGrove })))
 const played = () => { try { return sessionStorage.getItem('qb.intro') === '1' } catch { return false } }
 const remember = () => { try { sessionStorage.setItem('qb.intro', '1') } catch { /* plays again next time */ } }
 
@@ -22,20 +25,32 @@ function TimeChip() {
   )
 }
 
-export default function Hero({ ready }: { ready: boolean }) {
+export default function Hero() {
   const root = useRef<HTMLElement>(null), tl = useRef<gsap.core.Timeline | null>(null), hold = useRef(0)
-  const { replay } = useUi(), still = useStill()
-  // 'wait': covered in black until the engine is ready or has declined.
-  const [phase, setPhase] = useState<'wait' | 'run' | 'done'>(() => (isStill() || played() || location.hash.length > 1 ? 'done' : 'wait'))
+  const { replay, travel: going, dialog, tour } = useUi(), still = useStill()
+  // 'wait': covered in black for the moment before the grove takes over.
+  const [phase, setPhase] = useState<'wait' | 'grove' | 'run' | 'done'>(() => (isStill() || played() || location.hash.length > 1 ? 'done' : 'wait'))
   const last = useRef(replay)
   if (replay !== last.current) { last.current = replay; if (!still) setPhase('wait') }
   if (still && phase !== 'done') setPhase('done')
 
   useLayoutEffect(() => {
-    if (phase !== 'wait' || !ready) return
+    // The grove has its own renderer, so it never waits on the main engine; without WebGL it hands straight back.
+    if (phase !== 'wait') return
     remember()
-    setPhase('run')
-  }, [phase, ready])
+    setPhase('grove')
+  }, [phase])
+  const felled = useRef(false)
+  // The grove holds the page still; going anywhere else leaves it.
+  useEffect(() => {
+    if (phase !== 'grove') return
+    felled.current = false
+    setUi({ grove: true })
+    lenis?.stop()
+    document.documentElement.style.overflow = 'hidden'
+    return () => { setUi({ grove: false }); document.documentElement.style.overflow = ''; lenis?.start() }
+  }, [phase])
+  useEffect(() => { if (phase === 'grove' && (going || dialog || tour)) setPhase('done') }, [phase, going, dialog, tour])
   useLayoutEffect(() => {
     if (phase !== 'run') return
     const gl = !!engine, els = root.current!
@@ -60,15 +75,19 @@ export default function Hero({ ready }: { ready: boolean }) {
         t.set('[data-drop]', { opacity: 0 }, 0)
         document.querySelectorAll('[data-depth]').forEach((el, i) => t.fromTo(el, { scale: 1 + i * 0.05 }, { scale: 1, duration: 2, ease: 'power3.out', clearProps: 'transform' }, 1))
       }
+      const bars = document.getElementById('letterbox')
+      t.fromTo(bars, { '--lb': 0 }, { '--lb': 1, duration: 0.5, ease: 'power2.out' }, 0.5).to(bars, { '--lb': 0, duration: 0.6, ease: 'power2.inOut' }, 3.5)
       t.add(() => void cut(), 3.18)
         .to(first, { '--p': 1, duration: 0.34, stagger: 0.06, ease: 'power2.inOut' }, 3.6)
         .to(lastN, { '--p': 1, duration: 0.34, stagger: 0.06, ease: 'power2.inOut' }, 3.9)
         .fromTo(lastN, { backgroundPositionX: '100%' }, { backgroundPositionX: '0%', duration: 1.3, ease: 'sine.inOut', clearProps: 'backgroundPosition,backgroundPositionX' }, 4.3)
         .fromTo('[data-seal]', { opacity: 0, scale: 2.4 }, { opacity: 1, scale: 1, duration: 0.11, ease: 'strike' }, 4.5)
-        .add(() => sfx('stamp'), 4.55)
+        .add(() => { sfx('stamp'); const r = els.querySelector('[data-seal]')!.getBoundingClientRect(); ripple(r.left + r.width / 2, r.top + r.height / 2) }, 4.55)
         .fromTo('[data-eyebrow]', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 4.5)
         .fromTo('[data-rise]', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.14, ease: 'settle', clearProps: 'transform' }, 4.6)
         .fromTo('[data-cue]', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 5.5)
+      // the valley is already there and the blade already fell: start at the name
+      if (felled.current) t.seek(3.3)
     }, root.current!)
     // Reverting a tween that began hidden would leave it hidden, so clear the inline styles outright.
     return () => { ctx.revert(); gsap.set([...els.querySelectorAll('[data-rise],[data-eyebrow],[data-cue],[data-seal],[data-scrim]'), ...all], { clearProps: 'all' }); Object.assign(u, { paper: 1, ink: 2, reveal: 1, push: 0, scarf: 1 }); all.forEach((l) => l.classList.remove('masked')) }
@@ -93,10 +112,11 @@ export default function Hero({ ready }: { ready: boolean }) {
   return (
     <section ref={root} id="opening" data-section="opening" aria-label="Opening" onClick={onClick} className="relative z-1 flex min-h-svh flex-col overflow-hidden">
       <div data-scrim aria-hidden className="hero-scrim pointer-events-none absolute inset-0" />
+      {(phase === 'grove' || (phase === 'run' && felled.current)) && <Suspense fallback={null}><Grove leaving={phase === 'run'} onDone={() => { felled.current = true; setPhase('run') }} onFail={() => setPhase('run')} /></Suspense>}
       {phase !== 'done' && <div data-black aria-hidden className="pointer-events-none fixed inset-0 z-55 bg-[#03050a]" />}
       {phase === 'run' && <div data-drop aria-hidden className="pointer-events-none fixed left-[56%] top-[48%] z-56 h-6 w-4 bg-night" style={{ borderRadius: '50% 50% 50% 50% / 70% 70% 40% 40%' }} />}
       {phase !== 'done' && <button className="btn btn-dark fixed right-4 top-20 z-57" onClick={skip}><SkipForward size={18} aria-hidden />Skip intro</button>}
-      <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-5 pb-5 pt-24 sm:px-10 lg:justify-center" style={{ visibility: phase === 'wait' ? 'hidden' : undefined }}>
+      <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-5 pb-5 pt-24 sm:px-10 lg:justify-center" style={{ visibility: phase === 'wait' || phase === 'grove' ? 'hidden' : undefined }}>
         <p data-eyebrow className="data self-start bg-night/80 px-2 py-1">The Quiet Blade: A Developer's Path</p>
         <h1 id="opening-title" tabIndex={-1} className="display mt-3 text-[clamp(3rem,9.4vw,7.4rem)]">
           <span data-name="first" className="block"><Letters text={p.name.first} /></span>
@@ -119,7 +139,7 @@ export default function Hero({ ready }: { ready: boolean }) {
           <button className="lnk" onClick={() => again(true)}>Replay with sound</button>
         </div>
       </div>
-      <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-5 pb-5 sm:px-10" style={{ visibility: phase === 'wait' ? 'hidden' : undefined }}>
+      <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-5 pb-5 sm:px-10" style={{ visibility: phase === 'wait' || phase === 'grove' ? 'hidden' : undefined }}>
         <a data-cue href="#territory" onClick={(e) => { e.preventDefault(); scrollToId('territory') }} className="lnk bg-night/85 px-3">
           <svg aria-hidden width="30" height="26" viewBox="0 0 30 26" className="overflow-visible">{[0, 1, 2].map((i) => <path key={i} className="cue-leaf" style={{ animationDelay: `${i * 0.85}s` }} d={`M${4 + i * 9} 0q6 4 3 9-7 0-3-9`} fill="var(--color-maple)" />)}</svg>
           Unroll the map

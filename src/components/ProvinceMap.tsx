@@ -26,8 +26,8 @@ export default function ProvinceMap() {
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ paused: true })
       tl.fromTo('[data-paper]', { clipPath: 'inset(0 49% 0 49%)' }, { clipPath: 'inset(0 0% 0 0%)', duration: 1.1, ease: 'settle', clearProps: 'clipPath' }, 0)
-        .fromTo('[data-roll="l"]', { x: () => root.current!.clientWidth / 2 - 16 }, { x: 0, duration: 1.1, ease: 'settle' }, 0)
-        .fromTo('[data-roll="r"]', { x: () => -root.current!.clientWidth / 2 + 16 }, { x: 0, duration: 1.1, ease: 'settle' }, 0)
+        .fromTo('[data-roll="l"]', { x: () => (root.current?.clientWidth ?? 0) / 2 - 16 }, { x: 0, duration: 1.1, ease: 'settle' }, 0)
+        .fromTo('[data-roll="r"]', { x: () => -(root.current?.clientWidth ?? 0) / 2 + 16 }, { x: 0, duration: 1.1, ease: 'settle' }, 0)
         .fromTo('[data-roll] i', { backgroundPositionX: '0px' }, { backgroundPositionX: '140px', duration: 1.1, ease: 'settle' }, 0)
         .fromTo('[data-ink]', { '--p': 0 }, { '--p': 1, duration: 1.2, ease: 'sine.inOut', onComplete: () => root.current?.querySelector('[data-ink]')?.classList.remove('masked') }, 0.5)
         .fromTo('[data-rope]', { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.5, stagger: 0.09, ease: 'power2.inOut', clearProps: 'strokeDasharray,strokeDashoffset' }, 1.3)
@@ -76,7 +76,7 @@ export default function ProvinceMap() {
                       {ROPES.map(([a, b], i) => { const p = places[a], q = places[b]; return <path key={i} data-rope d={`M${p.x * 16} ${p.y * 9}Q${(p.x + q.x) * 8} ${(p.y + q.y) * 4.5 + 46} ${q.x * 16} ${q.y * 9}`} fill="none" stroke="#8e2a1a" strokeWidth={4} /> })}
                       {CRACKS.map((d) => <path key={d} data-crack d={d} fill="none" stroke={was || full ? '#b8903a' : '#6f6248'} strokeOpacity={was || full ? 1 : 0.45} strokeWidth={was || full ? 6 : 3} />)}
                     </svg>
-                    <div aria-hidden className="pointer-events-none absolute inset-0 bg-cover opacity-70" style={{ backgroundImage: 'url(/art/mist-800.webp)', maskImage: holes, WebkitMaskImage: holes, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }} />
+                    <div aria-hidden className="pointer-events-none absolute inset-0 bg-cover opacity-40" style={{ backgroundImage: 'url(/art/mist-800.webp)', maskImage: holes, WebkitMaskImage: holes, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }} />
                     <div data-raylight aria-hidden className="pointer-events-none absolute inset-0 opacity-0" style={{ background: 'repeating-conic-gradient(from 200deg at 65% 110%, rgb(255 232 170 / .55) 0 5deg, transparent 5deg 13deg)' }} />
                     <svg aria-hidden viewBox="0 0 100 100" className="pointer-events-none absolute h-16 w-16 -translate-x-1/2 -translate-y-1/2" style={{ left: `${place.x}%`, top: `${place.y}%` }}><path id="splat" d={SPLAT[0]} fill="#0B1020" opacity=".82" /></svg>
                     {places.map((p) => (

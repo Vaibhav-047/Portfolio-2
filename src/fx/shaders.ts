@@ -22,7 +22,7 @@ void main(){
   vec2 md=(su-vec2(.719,.742))*vec2(16./9.,1.);
   float cl=smoothstep(.5,.85,fbm(vec2(su.x*3.-uTime*.02,su.y*6.)));
   c.rgb=mix(c.rgb,c.rgb*.62+uMist*.1,cl*.5*smoothstep(.4,.75,su.y));
-  float r=length(md), rays=pow(fbm(vec2(atan(md.y,md.x)*5.,uTime*.06)),2.)*smoothstep(.75,.1,r)*smoothstep(.1,.2,r);
+  float r=length(md), rays=pow(fbm(md/max(r,.001)*2.6+uTime*.03),2.)*smoothstep(.75,.1,r)*smoothstep(.1,.2,r);
   c.rgb+=uMist*rays*.5*(1.-uCloud)*uPost;
   c=over(c,texture(tFar,lay(uv,.3)));
   c=over(c,texture(tCas,lay(uv,.5)));
@@ -50,20 +50,31 @@ void main(){
 }`
 // Paintings, transitions, slash, ripple, haze, lens rain, whip, bloom, paper and grain.
 export const sceneFrag = common + /* glsl */ `
-uniform sampler2D tA,tB,tFlow; uniform vec2 uRes,uShockAt; uniform int uMode;
+uniform sampler2D tA,tB,tFlow,tDA,tDB,tLA,tLB; uniform vec2 uRes,uShockAt,uPar,uCut; uniform float uDolA,uDolB; uniform int uMode,uSwayA,uSwayB; uniform float uLitA,uLitB,uShockAmp,uWind;
 uniform float uHeroA,uHeroB,uP,uTime,uVel,uSlash,uAngle,uChroma,uShock,uHaze,uLens,uDim,uWhip,uPost,uFlash,uRays;
 float asp;
-vec2 cover(vec2 uv,float hero){ if(hero>.5) return uv; float ia=16./9.; vec2 s=asp>ia?vec2(1.,ia/asp):vec2(asp/ia,1.); return (uv-.5)*s/1.04+.5; }
-vec3 A(vec2 uv){ return texture(tA,cover(uv,uHeroA)).rgb; }
-vec3 B(vec2 uv){ return texture(tB,cover(uv,uHeroB)).rgb; }
+vec2 cover(vec2 uv,float hero){ if(hero>.5) return uv; float ia=16./9.; vec2 s=asp>ia?vec2(1.,ia/asp):vec2(asp/ia,1.); return (uv-.5)*s/(1.06+.012*sin(uTime*.12))+.5-uPar*.5/uRes; }
+// Cloth and leaves bend in the shared wind: 1 the rampart's banners, 2 treetops.
+vec2 sway(vec2 c,int k){
+  if(k==1){ float b=smoothstep(.02,.06,c.x)*smoothstep(.17,.14,c.x)*smoothstep(.36,.44,c.y)+smoothstep(.69,.72,c.x)*smoothstep(.81,.78,c.x)*smoothstep(.24,.30,c.y)*smoothstep(.66,.60,c.y)+smoothstep(.85,.89,c.x)*smoothstep(.46,.52,c.y); c.x+=b*sin(uTime*(2.+uWind*2.)+c.y*26.+c.x*30.)*.004*(.4+uWind); }
+  if(k==2) c.x+=sin(uTime*1.1+c.x*9.+c.y*3.)*.0022*(.3+uWind)*smoothstep(.45,1.,c.y);
+  return c; }
+vec3 pick(sampler2D t,sampler2D td,sampler2D tl,vec2 uv,float hero,float lit,int k,float dol){
+  vec2 c=cover(uv,hero); if(hero>.5) return texture(t,c).rgb;
+  // the camera walks in: what is near grows faster than what is far
+  if(dol>0.){ vec2 f=c-vec2(.5,.47); c=vec2(.5,.47)+f/(1.+dol*.3); for(int i=0;i<3;i++){ float q=texture(td,c).r; c=mix(c,vec2(.5,.47)+f/(1.+dol*(.1+q*q*1.15)),.7); } }
+  c=sway(c-uPar*(texture(td,c).r-.3)*1.5/uRes,k);
+  vec3 v=texture(t,c).rgb; return lit>.001?mix(v,texture(tl,c).rgb,lit):v; }
+vec3 A(vec2 uv){ return pick(tA,tDA,tLA,uv,uHeroA,uLitA,uSwayA,uDolA); }
+vec3 B(vec2 uv){ return pick(tB,tDB,tLB,uv,uHeroB,uLitB,uSwayB,uDolB); }
 vec2 dirT(){ return vec2(cos(uAngle),sin(uAngle)); }
-float sideOf(vec2 uv){ return dot((uv-.5)*vec2(asp,1.),vec2(-sin(uAngle),cos(uAngle))); }
+float sideOf(vec2 uv){ return dot((uv-uCut)*vec2(asp,1.),vec2(-sin(uAngle),cos(uAngle))); }
 float box(vec2 p){ return step(0.,p.x)*step(p.x,1.)*step(0.,p.y)*step(p.y,1.); }
 vec3 mixScene(vec2 uv){
   if(uP<=0.) return A(uv);
   if(uP>=1.) return B(uv);
   vec2 q=uv*vec2(asp,1.); float n=fbm(q*3.);
-  if(uMode==0){ float d=n*.7+.3*(1.-uv.y), e=uP*1.3-.15; return mix(A(uv),B(uv),smoothstep(d-.04,d+.02,e))*(1.-smoothstep(.1,.0,abs(d-e))*.75); }
+  if(uMode==0){ float d=n*.45+.1*(1.-uv.y)+.45*texture(tDB,cover(uv,uHeroB)).r, e=uP*1.3-.15; return mix(A(uv),B(uv),smoothstep(d-.04,d+.02,e))*(1.-smoothstep(.1,.0,abs(d-e))*.75); }
   if(uMode==1){ float d=sideOf(uv), e=mix(1.25,-1.25,uP); vec2 off=dirT()*.02*(1.-uP); return mix(A(uv+off),B(uv-off),step(e,d))+vec3(1.,.92,.7)*smoothstep(.006,.0,abs(d-e)); }
   if(uMode==2){
     float s=uP*.5, l=step(uv.x,.5-s), r=step(.5+s,uv.x); vec2 ul=uv+vec2(l*s-r*s,0.); vec2 g=abs(fract(ul*vec2(asp*4.,5.))-.5);
@@ -72,7 +83,7 @@ vec3 mixScene(vec2 uv){
     float shade=smoothstep(.0,.05,min(uv.x-(.5-s),(.5+s)-uv.x));
     return mix(a,B(uv)*mix(.5,1.,shade),1.-max(l,r)); }
   if(uMode==3){ float d=n*.55+uv.y*.45, e=uP*1.25-.12, m=smoothstep(d-.01,d+.01,e), ch=smoothstep(-.16,.0,e-d)*(1.-m); return mix(A(uv)*(1.-ch*.85),B(uv),m)+vec3(1.,.42,.1)*smoothstep(.06,.0,abs(d-e))*(.6+.4*ns(q*40.+uTime*2.)); }
-  if(uMode==4){ float w=smoothstep(0.,.5,uP)*smoothstep(1.,.5,uP), fl=smoothstep(.5,.9,fbm(q*5.+vec2(uTime*.5,uTime*.8))); return mix(mix(A(uv),B(uv),smoothstep(.4,.6,uP)),vec3(.86,.9,.94),clamp(w*(.8+fl*.4),0.,.94)); }
+  if(uMode==4){ float w=smoothstep(0.,.5,uP)*smoothstep(1.,.5,uP), fl=smoothstep(.5,.9,fbm(q*5.+vec2(uTime*.5,uTime*.8))); return mix(mix(A(uv),B(uv),smoothstep(.25,.5,uP-.22*(texture(tDB,cover(uv,uHeroB)).r-.5))),vec3(.86,.9,.94),clamp(w*(.8+fl*.4),0.,.94)); }
   if(uMode==5){
     float w=smoothstep(0.,.45,uP)*smoothstep(1.,.55,uP); vec3 s=mix(A(uv),B(uv),smoothstep(.38,.62,uP));
     float st=smoothstep(.75,1.,ns(vec2(uv.x*asp*90.+uv.y*14.,uv.y*3.+uTime*9.)));
@@ -84,6 +95,10 @@ vec3 mixScene(vec2 uv){
     float t=max(0.,uP-.06);
     for(int i=0;i<2;i++){ float s=i==0?1.:-1.; vec2 ua=uv-(dirT()*s*(.015+.2*t)+vec2(0.,-(i==0?1.2:1.7)*t*t)); if(sideOf(ua)*s>0.&&box(ua)>.5) c=A(ua); }
     return c+vec3(1.,.92,.7)*smoothstep(.004,.0,abs(sideOf(uv)))*smoothstep(.12,.0,uP); }
+  if(uMode==7){ // straight through: the near falls past, the far opens into the next place
+    float dA=texture(tDA,cover(uv,uHeroA)).r, e=uP*1.75-.42-dA*.22+(n-.5)*.4+(1.-smoothstep(.0,.75,length((uv-vec2(.5,.53))*vec2(asp*.75,1.))))*.3;
+    vec3 b=B(uv), air=textureLod(tB,cover(uv,uHeroB),5.).rgb*.75+.012;
+    return mix(mix(A(uv),b,smoothstep(.05,.5,e)),air,sin(3.1416*uP)*(.35+.4*n)*(1.-dA*.6)); }
   return mix(A(uv),B(uv),uP);
 }
 vec3 look(vec2 uv){
@@ -95,7 +110,7 @@ void main(){
   asp=uRes.x/uRes.y; vec2 uv=vUv;
   uv.y+=sin(uv.x*3.1416)*uVel*.018; uv.x-=(uv.x-.5)*abs(uVel)*.01;
   vec3 fl=texture(tFlow,vUv).rgb; uv-=fl.rg*.018*uPost;
-  if(uShock>0.){ vec2 d=(vUv-uShockAt)*vec2(asp,1.); float w=smoothstep(.09,.0,abs(length(d)-uShock)); uv-=normalize(d+1e-4)*w*.03*(1.2-uShock); }
+  if(uShock>0.){ vec2 d=(vUv-uShockAt)*vec2(asp,1.); float w=smoothstep(.09,.0,abs(length(d)-uShock)); uv-=normalize(d+1e-4)*w*.03*uShockAmp*max(0.,1.2-uShock); }
   if(uHaze>0.) uv.x+=(ns(vec2(uv.x*14.,uv.y*22.-uTime*1.6))-.5)*.007*uHaze*smoothstep(.75,.1,uv.y)*uPost;
   if(uLens>0.&&uPost>.5){ vec2 g=uv*vec2(asp,1.)*7.; g.y+=uTime*.35; float h=h21(floor(g)); vec2 f=fract(g)-.5-(vec2(h,fract(h*17.))-.5)*.6; float dr=smoothstep(.16,.0,length(f*vec2(1.,.75)))*step(.62,h); uv+=f*dr*.16*uLens; }
   vec3 c=look(uv);
@@ -125,7 +140,7 @@ void main(){
 }`
 export const burstVert = /* glsl */ `#version 300 es
 in vec4 data; in vec2 look; uniform float uDpr; uniform vec2 uRes; out float vA,vR; out vec3 vC; flat out int vT;
-void main(){ vT=int(look.x+.5); vA=look.y; vR=data.w; vC=vT==0?vec3(.886,.345,.235):vT==8||vT==10?vec3(.05,.06,.1):vT==9?vec3(1.,.82,.45):vec3(.86,.91,.96); vec2 p=data.xy/uRes*2.-1.; gl_Position=vec4(p.x,-p.y,0.,1.); gl_PointSize=data.z*uDpr; }`
+void main(){ vT=int(look.x+.5); vA=look.y; vR=data.w; vC=vT==0?vec3(.886,.345,.235):vT==8||vT==10?vec3(.05,.06,.1):vT==9?vec3(1.,.82,.45):vT==7?vec3(.5,.5,.54):vec3(.86,.91,.96); vec2 p=data.xy/uRes*2.-1.; gl_Position=vec4(p.x,-p.y,0.,1.); gl_PointSize=data.z*uDpr; }`
 export const pointFrag = /* glsl */ `#version 300 es
 precision highp float; in float vA,vR; in vec3 vC; flat in int vT; out vec4 o;
 void main(){

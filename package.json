@@ -1,5 +1,5 @@
 {
-  "name": "the-long-trail",
+  "name": "quiet-blade",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run src",
-    "art": "node scripts/make-art.mjs"
+    "render": "scripts/blender/all.sh"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",

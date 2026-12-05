@@ -57,7 +57,7 @@ const project = (n: number, scene: Project['scene'], known: Partial<Project> = {
 const source: Portfolio = {
   name: { full: 'Vaibhav Tripathi', first: 'Vaibhav', last: 'Tripathi', monogram: 'VT' },
   roles: ['Aspiring Developer'],
-  pitch: 'I make good frontend for people willing to pay.',
+  pitch: 'I build interfaces you can feel.',
   location: 'Khalilabad, Uttar Pradesh',
   portrait: '[TODO: portrait]',
   education: { degree: 'B.Tech. CSE (AI & ML)', school: 'Newton School Of Technology', years: '2026 – 2030', work: { text: 'S&AI coursework: 10 pull requests submitted to S-AI-Projects/ML-For-Beginners', date: '15 – 19 November 2026', url: 'https://github.com/S-AI-Projects/ML-For-Beginners/pulls?q=is%3Apr+author%3AVaibhav-047' } },
@@ -79,7 +79,6 @@ const source: Portfolio = {
       planned: [],
       repo: 'https://github.com/Vaibhav-047/Supremo-AI',
     }),
-    project(2, 'bamboo', { name: 'Khoj AI', repo: '[TODO: https://github.com/Vaibhav-047/Khoj-AI returned 404 on 2026-11-30]' }),
     project(3, 'harbor', {
       name: 'Personal portfolio',
       problem: 'A portfolio has to show work that is visual and interactive, yet still let a visitor reach any section directly, on slower devices and with reduced motion.',
